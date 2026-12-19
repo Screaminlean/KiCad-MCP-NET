@@ -15,7 +15,7 @@
 	  <!-- Variables -->
 	  <!--Keep version as 3 parts: major.minor.patch, no build or revision numbers-->
 	  <!--Update this version whenever the server changes-->
-	  <Var-Version>0.0.1</Var-Version>
+	  <Var-Version>1.0.0</Var-Version>
 	  <Var-Title>KiCad-MCP-NET</Var-Title>
 	  
 	  <!-- Basic Assembly Metadata -->

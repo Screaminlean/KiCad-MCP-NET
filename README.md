@@ -1,5 +1,12 @@
 # KiCad-MCP-NET
 
+[![CI](https://github.com/Screaminlean/KiCad-MCP-NET/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Screaminlean/KiCad-MCP-NET/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Screaminlean/KiCad-MCP-NET?sort=semver)](https://github.com/Screaminlean/KiCad-MCP-NET/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/Screaminlean/KiCad-MCP-NET)](LICENSE)
+[![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com)
+[![KiCad 10](https://img.shields.io/badge/KiCad-10.0.7%2B-314CB0?logo=kicad&logoColor=white)](https://www.kicad.org)
+[![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)](#known-limitations)
+
 An [MCP](https://modelcontextprotocol.io) server, written in .NET, that lets an AI assistant work with
 [KiCad 10](https://www.kicad.org) projects. With it, an assistant can:
 
@@ -18,7 +25,20 @@ An [MCP](https://modelcontextprotocol.io) server, written in .NET, that lets an 
   Preferences > Plugins > **Enable KiCad API**, then restart KiCad. The `kicad_enable_api_server` tool can
   also turn it on, but only while KiCad is closed.
 
-## Build
+## Download
+
+Download `KiCad-MCP-NET-<version>-win-x64.zip` from the
+[latest release](https://github.com/Screaminlean/KiCad-MCP-NET/releases/latest) and extract
+`KiCad-MCP-NET.exe` to a folder of your choice. Nothing else needs installing.
+
+To check the download, compare its SHA-256 with the `.sha256` file, or verify that GitHub built it from
+this repository:
+
+```powershell
+gh attestation verify KiCad-MCP-NET-<version>-win-x64.zip --repo Screaminlean/KiCad-MCP-NET
+```
+
+## Build from source
 
 ```powershell
 dotnet publish KiCad-MCP-NET -c Release -r win-x64 -o publish

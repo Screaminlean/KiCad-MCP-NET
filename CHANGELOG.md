@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [0.0.1] - 2026-12-19
+## [1.0.0] - 2026-12-19
 
 First version: an MCP server for KiCad 10.
 
@@ -55,7 +55,8 @@ First version: an MCP server for KiCad 10.
 - MIT licence for the project's own code.
 - Unit tests (`KiCad-MCP-NET.Tests`) for the footprint transform, schematic field editor, S-expression and
   netlist parsers, project lookup and configuration, and a GitHub Actions workflow that builds and runs
-  them on Windows.
+  them on Windows, and a release workflow that publishes the Windows executable to a draft GitHub
+  release when a version tag is pushed.
 
 ### Changed
 

@@ -63,3 +63,21 @@ The API and `kicad-cli` paths need a real KiCad 10 installation and are tested b
 - Verify the published single-file executable with `dotnet publish KiCad-MCP-NET/KiCad-MCP-NET.csproj -c Release -r win-x64`.
 
 Do not submit machine-specific paths, real customer designs, credentials, licence data, or personal information.
+
+## Releasing
+
+Releases are built by the `Release` workflow (`.github/workflows/release.yml`) when a version tag is pushed.
+
+1. Set `<Var-Version>` in `KiCad-MCP-NET/KiCad-MCP-NET.csproj` to the new version (`major.minor.patch`).
+2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD` and add a new empty `## [Unreleased]` above it.
+3. Commit, push, and wait for CI to pass.
+4. Tag the commit and push the tag:
+
+   ```powershell
+   git tag v1.2.3
+   git push origin v1.2.3
+   ```
+
+The workflow checks that the tag matches the project version and that the changelog has a section for it, runs the tests, publishes the self-contained `win-x64` executable, and creates a **draft** release. The draft has a zip of the executable with the README, LICENSE and CHANGELOG, plus a SHA-256 checksum and a build provenance attestation. The release notes come from the version's changelog section. Check the draft on GitHub, then publish it.
+
+If the workflow fails, delete the tag (`git push --delete origin v1.2.3` and `git tag -d v1.2.3`), fix the problem, and tag again.
