@@ -83,13 +83,14 @@ Settings are stored in `~/kicad-mcp-net/config.json`, for example
 edit it by hand, or ask the assistant to use `kicad_set_config`. The server re-reads the file on every
 call, so changes take effect without a restart.
 
-`kicadExe` and `kicadCli` can only be changed by editing the file. The server runs those programs, so the
-assistant is not allowed to change them.
+`kicadExe`, `kicadCli` and `nngLibrary` can only be changed by editing the file. The server runs or loads
+those files, so the assistant is not allowed to change them.
 
 ```json
 {
   "kicadExe": "C:\\Program Files\\KiCad\\10.0\\bin\\kicad.exe",
   "kicadCli": null,
+  "nngLibrary": null,
   "projectsFolders": [ "C:\\Users\\<you>\\Documents\\KiCad\\10.0\\projects" ],
   "autoLaunch": true,
   "launchTimeoutSeconds": 90,
@@ -102,6 +103,7 @@ assistant is not allowed to change them.
 |---|---|
 | `kicadExe` | Path to `kicad.exe`. `kicad-cli`, `pcbnew` and `nng.dll` are found next to it. If null or missing, the newest install under Program Files is used. |
 | `kicadCli` | Path to `kicad-cli`, if it is not next to `kicadExe`. |
+| `nngLibrary` | Path to the NNG library the board tools use to talk to KiCad, if it is not found automatically. If null, the server looks next to `kicadExe`, in `KiCad.app/Contents/Frameworks` on macOS, and in the system library folders (such as `/usr/lib/x86_64-linux-gnu`, where Linux packages of KiCad get `libnng.so.1`). `kicad_get_config` shows the library found, or every place it looked. |
 | `projectsFolders` | Folders searched, including subfolders, when a project is given by name (e.g. `"my_board"`). Tools also accept a full path to a project folder, `.kicad_pro`, `.kicad_pcb` or `.kicad_sch`. |
 | `autoLaunch` | When a board tool needs KiCad and no KiCad is running, open the project's board in the PCB editor. |
 | `launchTimeoutSeconds` | How long to wait for a launched KiCad to answer. |
@@ -117,7 +119,7 @@ To keep the config somewhere else, for example for testing, set the `KICAD_MCP_N
 | Tool | What it does |
 |---|---|
 | `kicad_get_config` | Shows the settings, the resolved KiCad paths, and whether KiCad is running and its API answers. |
-| `kicad_set_config` | Changes settings: projects folders (replace, add or remove), auto-launch, timeouts, API socket, output folder. Not the KiCad executable paths: edit `config.json` for those. |
+| `kicad_set_config` | Changes settings: projects folders (replace, add or remove), auto-launch, timeouts, API socket, output folder. Not the KiCad executable or NNG library paths: edit `config.json` for those. |
 | `kicad_list_projects` | Lists the projects in the projects folders, newest first, with their design variants. |
 | `kicad_launch` | Starts KiCad on a project, by default with its board in the PCB editor, and waits for the API. |
 | `kicad_enable_api_server` | Turns on KiCad's "Enable KiCad API" setting while KiCad is closed, and keeps a backup of the settings file. |
@@ -199,20 +201,23 @@ Coordinates are in mm, in KiCad's coordinate system, where y grows downward.
   - text boxes and rounded rectangles at angles that are not multiples of 90°.
 
   Rectangles turned to such an angle become polygons, as they do in KiCad.
-- **Only Windows has been tested.** The code has paths for macOS and Linux, but they have not been tried.
-  See [Help wanted: macOS and Linux](#help-wanted-macos-and-linux).
+- **Only Windows has been fully tested.** On Linux, the board tools have been tried with KiCad 10.0.9 from
+  KiCad's Ubuntu PPA (Ubuntu 24.04 under WSL). macOS has not been tried. See
+  [Help wanted: macOS and Linux](#help-wanted-macos-and-linux).
 
 ## Help wanted: macOS and Linux
 
-KiCad-MCP-NET has only been built and tested on Windows. If you use KiCad 10 on **macOS** or **Linux**,
+KiCad-MCP-NET has been fully tested only on Windows; on Linux it has been tried on one Ubuntu install. If
+you use KiCad 10 on **macOS** or **Linux**,
 please help by building it, trying it on a copy of one of your projects, and reporting what works and what
 does not. Even a report that everything works is useful.
 
 The most likely problems are in finding KiCad and in connecting to its API:
 
-- **The NNG library.** The live board tools load KiCad's own NNG library, and the server looks for it next to
-  the `kicad` program. On Linux it is more likely a system library (for example
-  `/usr/lib/x86_64-linux-gnu/libnng.so.1`), and on macOS it may be in `KiCad.app/Contents/Frameworks`.
+- **The NNG library.** The live board tools load the NNG library KiCad uses. The server looks next to the
+  `kicad` program, in `KiCad.app/Contents/Frameworks` on macOS, and in the system library folders on Linux.
+  If `kicad_get_config` does not find it, please report where it is; `nngLibrary` in `config.json` works
+  around it meanwhile.
 - **Finding KiCad.** The server looks in `/Applications/KiCad/KiCad.app` on macOS, in `/usr/bin` and
   `/usr/local/bin` on Linux, and on `PATH`. Flatpak and Snap installs are not handled yet.
 - **The API socket** (`/tmp/kicad/api.sock`), starting KiCad, and the location of KiCad's settings

@@ -47,22 +47,21 @@ public sealed class KiCadInstall(ConfigStore store)
     /// <summary>The standalone PCB editor (pcbnew), next to kicad.exe.</summary>
     public string PcbEditorExe => Path.Combine(BinDirectory, Exe("pcbnew"));
 
-    /// <summary>KiCad's bundled NNG library, used for the IPC API.</summary>
-    public string? NngLibrary
+    /// <summary>The NNG library used for the IPC API, or null if it was not found.</summary>
+    public string? NngLibrary => FindNngLibrary().Path;
+
+    /// <summary>
+    /// Looks for the NNG library: nngLibrary from the config, otherwise next to KiCad, in the macOS app bundle's
+    /// Frameworks folder, and in the system library folders (where Linux packages of KiCad get it from).
+    /// </summary>
+    public NngLookup FindNngLibrary()
     {
-        get
-        {
-            try
-            {
-                var name = OperatingSystem.IsWindows() ? "nng.dll" : OperatingSystem.IsMacOS() ? "libnng.dylib" : "libnng.so";
-                var path = Path.Combine(BinDirectory, name);
-                return File.Exists(path) ? path : null;
-            }
-            catch (InvalidOperationException)
-            {
-                return null;
-            }
-        }
+        string? kicadExe;
+        try { kicadExe = KiCadExe; }
+        catch (InvalidOperationException) { kicadExe = null; }
+
+        return NngLibrarySearch.Find(store.Load().NngLibrary, kicadExe, NngLibrarySearch.Current,
+            System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture, File.Exists);
     }
 
     /// <summary>Looks for the newest KiCad install in the usual places.</summary>

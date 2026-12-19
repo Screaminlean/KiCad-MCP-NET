@@ -95,10 +95,10 @@ Use a **copy** of a project, never the only copy of a real design. In order:
 
 1. **Unit tests:** whether `dotnet test` passes. They need no KiCad, so a failure here is a portability problem
    in the code itself.
-2. **`kicad_get_config`:** whether it finds KiCad, `kicad-cli` and KiCad's NNG library. The NNG library is the
-   most likely problem. The server looks for `libnng.so` (Linux) or `libnng.dylib` (macOS) next to the `kicad`
-   program, but it may be a system library on Linux, or in `KiCad.app/Contents/Frameworks` on macOS. If it is
-   not found, note where it actually is (for example with `find / -name "libnng*" 2>/dev/null`).
+2. **`kicad_get_config`:** whether it finds KiCad, `kicad-cli` and KiCad's NNG library. Under
+   `resolved.nngLibrary` it shows the library it found, or every place it looked. If it is not found, note where
+   it actually is (for example with `find / -name "libnng*" 2>/dev/null`), set `nngLibrary` to that path in
+   `config.json`, and carry on.
 3. **kicad-cli tools:** `kicad_run_drc`, `kicad_run_erc`, `kicad_export_fab_outputs`, `kicad_list_components`
    and `kicad_get_connectivity`. These do not need KiCad's API.
 4. **Schematic edits:** `kicad_set_symbol_field` with `dryRun`, then for real, on the copy.

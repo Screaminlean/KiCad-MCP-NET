@@ -21,6 +21,7 @@ public sealed class KiCadApiException(ApiStatusCode status, string message) : Ex
 public sealed class KiCadApiClient
 {
     private readonly ConfigStore _store;
+    private readonly KiCadInstall _install;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly string _clientName = $"kicad-mcp-net-{Environment.ProcessId}";
     private string _kicadToken = "";
@@ -28,6 +29,7 @@ public sealed class KiCadApiClient
     public KiCadApiClient(ConfigStore store, KiCadInstall install)
     {
         _store = store;
+        _install = install;
         Nng.LibraryLocator = () => install.NngLibrary;
         Nng.InstallResolver();
     }
@@ -128,6 +130,10 @@ public sealed class KiCadApiClient
                 var reply = await Task.Run(() => Exchange(url, bytes, timeoutMs), cancellationToken);
                 response = ApiResponse.Parser.ParseFrom(reply);
             }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+            {
+                throw LibraryNotFound(ex);
+            }
             finally
             {
                 _gate.Release();
@@ -160,6 +166,20 @@ public sealed class KiCadApiClient
                 $"KiCad rejected {command.Descriptor.Name}: {status}" +
                 (string.IsNullOrEmpty(response.Status?.ErrorMessage) ? "" : $" - {response.Status.ErrorMessage}"));
         }
+    }
+
+    private NngLibraryNotFoundException LibraryNotFound(Exception ex)
+    {
+        var lookup = _install.FindNngLibrary();
+        var message = lookup switch
+        {
+            { Error: { } error } => error,
+            { Path: { } path } => $"KiCad's NNG library {path} could not be loaded: {ex.Message}",
+            _ => "KiCad's NNG library, which the board tools need to talk to KiCad, was not found. Looked for: " +
+                 string.Join(", ", lookup.Searched) + ".",
+        };
+        return new NngLibraryNotFoundException(
+            message + $" Set nngLibrary to the library's full path in {_store.ConfigPath}.", ex);
     }
 
     /// <summary>True if something answers on the API socket.</summary>
