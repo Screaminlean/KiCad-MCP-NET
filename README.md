@@ -178,6 +178,24 @@ Coordinates are in mm, in KiCad's coordinate system, where y grows downward.
 - "Move J1 2 mm to the left and rotate it 90°, then save."
 - "Make the fab package with a BOM and pick-and-place file."
 
+## How it compares
+
+| | KiCad-MCP-NET | [mixelpixx/KiCAD-MCP-Server](https://github.com/mixelpixx/KiCAD-MCP-Server) | [oaslananka/kicad-mcp-pro](https://github.com/oaslananka/kicad-mcp-pro) |
+|---|---|---|---|
+| **Runtime** | One self-contained .NET 11 executable (released for Windows; build it for Linux or macOS) | Node.js 18+ and Python 3.9+ | Python, installed with `uv` |
+| **Licence** | MIT | MIT | AGPL-3.0 |
+| **Platforms** | Windows and Linux tested (Linux: KiCad's package and the Flathub Flatpak); Snap supported but untested (it still has KiCad 9); macOS untested | Windows, Linux, macOS | Windows, Linux, macOS |
+| **How it works with KiCad** | `kicad-cli`, line-preserving `.kicad_sch` edits, and KiCad 10's IPC API (protobuf over NNG) | Python SWIG, plus experimental IPC and S-expression edits | CLI and file workflows, a dashboard, read-only IPC preview |
+| **Focus** | A focused companion: DRC/ERC, fab outputs and jobsets, netlist queries, batch field edits, live footprint moves with undo | Broad authoring: schematic, symbol and footprint generation, Freerouting, JLCPCB parts lookup | Controlled review, DFM checks, gated release workflows |
+
+- **Choose KiCad-MCP-NET** for no runtime dependencies, schematic edits that keep Git diffs small, and KiCad
+  10's live API, including on Linux with the Flatpak, without a large tool surface.
+- **Choose mixelpixx/KiCAD-MCP-Server** for generating schematics and PCBs, auto-routing with Freerouting,
+  or parts-catalogue workflows.
+- **Choose oaslananka/kicad-mcp-pro** for profile-gated reviews, a local dashboard, or formal release gates.
+
+The other projects' details are from their READMEs in December 2026; check them for current features.
+
 ## Known limitations
 
 - **The board tools need the PCB editor.** If you start KiCad yourself, the PCB editor must be open: the

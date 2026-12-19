@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The README compares KiCad-MCP-NET with two other KiCad MCP servers.
 - The README, CONTRIBUTING and the bug report form say Linux is tested, with which installs, and keep asking
   for help with macOS and other Linux setups.
 - CI runs the unit tests on Linux and macOS as well as Windows. The test for a locked `config.json` on save
