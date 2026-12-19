@@ -1,0 +1,64 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>KiCad_MCP_NET</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Needed for the NNG P/Invoke send buffer (Ipc\Nng.cs) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+	  <!-- Keep the .pdb out of the publish folder (debug builds still produce it in bin\) -->
+	  <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+
+	  <!-- Variables -->
+	  <!--Keep version as 3 parts: major.minor.patch, no build or revision numbers-->
+	  <!--Update this version whenever the server changes-->
+	  <Var-Version>0.0.1</Var-Version>
+	  <Var-Title>KiCad-MCP-NET</Var-Title>
+	  
+	  <!-- Basic Assembly Metadata -->
+	  <Title>$(Var-Title)</Title>
+	  <Product>$(Var-Title)</Product>
+	  <AssemblyName>$(Var-Title)</AssemblyName>
+	  <AssemblyTitle>$(Var-Title)</AssemblyTitle>
+	  <!-- Plain text only (no quotes) -->
+	  <Description>MCP server for automating KiCad.</Description>
+	  <Company>Screaminlean</Company>
+	  <Authors>Screaminlean</Authors>
+	  <Copyright>Copyright © 2026 Screaminlean</Copyright>
+	  <ApplicationIcon Condition="Exists('..\icon.ico')">..\icon.ico</ApplicationIcon>
+	  <NeutralLanguage>en-GB</NeutralLanguage>
+	  <!-- Versioning -->
+	  <Version>$(Var-Version)</Version>
+	  <AssemblyVersion>$(Var-Version)</AssemblyVersion>
+	  <FileVersion>$(Var-Version)</FileVersion>
+	  <InformationalVersion>$(Var-Version)</InformationalVersion>
+
+	  <!-- Published as a self-contained application that does not rely on a shared framework.
+         Only publish is self-contained: a self-contained build would tie every build to this machine's
+         platform (win-x64), and the AnyCPU test project referencing it would hit MSB3270. -->
+	  <PublishSelfContained>true</PublishSelfContained>
+
+	  <!-- Set up the MCP server to be a single file executable -->
+	  <PublishSingleFile>true</PublishSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.37.1" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
+  </ItemGroup>
+
+  <!-- Hand-written subset of KiCad's IPC API message definitions (MIT, this project's own).
+       Message classes only: KiCad's API is protobuf over NNG, not gRPC. -->
+  <ItemGroup>
+    <Protobuf Include="Proto\**\*.proto" ProtoRoot="Proto" GrpcServices="None" />
+  </ItemGroup>
+
+</Project>

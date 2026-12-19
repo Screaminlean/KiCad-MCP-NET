@@ -1,0 +1,140 @@
+// KiCad-MCP-NET - MIT License, see LICENSE.
+//
+// Editor-independent commands of KiCad's IPC API (subset used by this server; see envelope.proto).
+
+syntax = "proto3";
+
+package kiapi.common.commands;
+
+import "google/protobuf/any.proto";
+import "common_types.proto";
+
+// ---- Version ----
+
+message GetVersion
+{
+}
+
+message GetVersionResponse
+{
+  kiapi.common.types.KiCadVersion version = 1;
+}
+
+// ---- Documents ----
+
+message GetOpenDocuments
+{
+  kiapi.common.types.DocumentType type = 1;
+}
+
+message GetOpenDocumentsResponse
+{
+  repeated kiapi.common.types.DocumentSpecifier documents = 1;
+}
+
+message SaveDocument
+{
+  kiapi.common.types.DocumentSpecifier document = 1;
+}
+
+// ---- Commits: group changes into one undo step ----
+
+message BeginCommit
+{
+  kiapi.common.types.ItemHeader header = 1;
+}
+
+message BeginCommitResponse
+{
+  kiapi.common.types.KIID id = 1;
+}
+
+enum CommitAction
+{
+  CMA_UNKNOWN = 0;
+  CMA_COMMIT  = 1;
+  CMA_DROP    = 2;
+}
+
+message EndCommit
+{
+  kiapi.common.types.KIID id = 1;
+  CommitAction action = 2;
+  string message = 3;  // undo history label
+  kiapi.common.types.ItemHeader header = 4;
+}
+
+message EndCommitResponse
+{
+}
+
+// ---- Items ----
+
+enum ItemStatusCode
+{
+  ISC_UNKNOWN      = 0;
+  ISC_OK           = 1;
+  ISC_INVALID_TYPE = 2;
+  ISC_EXISTING     = 3;
+  ISC_NONEXISTENT  = 4;
+  ISC_IMMUTABLE    = 5;
+  ISC_INVALID_DATA = 7;
+}
+
+message ItemStatus
+{
+  ItemStatusCode code = 1;
+  string error_message = 2;
+}
+
+message GetItems
+{
+  kiapi.common.types.ItemHeader header = 1;
+  repeated kiapi.common.types.KiCadObjectType types = 2;
+}
+
+message GetItemsResponse
+{
+  kiapi.common.types.ItemHeader header = 1;
+  kiapi.common.types.ItemRequestStatus status = 2;
+  repeated google.protobuf.Any items = 3;
+}
+
+message UpdateItems
+{
+  kiapi.common.types.ItemHeader header = 1;
+  repeated google.protobuf.Any items = 2;
+}
+
+message ItemUpdateResult
+{
+  ItemStatus status = 1;
+  google.protobuf.Any item = 2;
+}
+
+message UpdateItemsResponse
+{
+  kiapi.common.types.ItemHeader header = 1;
+  kiapi.common.types.ItemRequestStatus status = 2;
+  repeated ItemUpdateResult updated_items = 3;
+}
+
+enum BoundingBoxMode
+{
+  BBM_UNKNOWN             = 0;
+  BBM_ITEM_ONLY           = 1;
+  BBM_ITEM_AND_CHILD_TEXT = 2;
+}
+
+message GetBoundingBox
+{
+  kiapi.common.types.ItemHeader header = 1;
+  repeated kiapi.common.types.KIID items = 2;
+  BoundingBoxMode mode = 3;
+}
+
+message GetBoundingBoxResponse
+{
+  repeated kiapi.common.types.KIID items = 1;
+  repeated kiapi.common.types.Box2 boxes = 2;
+}

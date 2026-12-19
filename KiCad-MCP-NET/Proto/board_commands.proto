@@ -1,0 +1,32 @@
+// KiCad-MCP-NET - MIT License, see LICENSE.
+//
+// PCB editor commands of KiCad's IPC API (subset used by this server; see envelope.proto).
+
+syntax = "proto3";
+
+package kiapi.board.commands;
+
+import "common_types.proto";
+import "board_types.proto";
+
+message GetBoardEnabledLayers
+{
+  kiapi.common.types.DocumentSpecifier board = 1;
+}
+
+message BoardEnabledLayersResponse
+{
+  uint32 copper_layer_count = 1;
+  repeated kiapi.board.types.BoardLayer layers = 2;
+}
+
+message GetNets
+{
+  kiapi.common.types.DocumentSpecifier board = 1;
+  repeated string netclass_filter = 2;
+}
+
+message NetsResponse
+{
+  repeated kiapi.board.types.Net nets = 1;
+}

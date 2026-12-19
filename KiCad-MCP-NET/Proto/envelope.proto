@@ -1,0 +1,57 @@
+// KiCad-MCP-NET - MIT License, see LICENSE.
+//
+// Request/response envelope for KiCad's IPC API. Every command is packed into ApiRequest.message
+// as a google.protobuf.Any; the reply comes back in ApiResponse.message.
+//
+// These files describe only the parts of the KiCad 10 API wire format that this server uses.
+// Package names and field numbers must match KiCad's (they form the Any type URLs and the wire
+// encoding). Fields not listed are kept as unknown fields when a message is parsed and re-sent.
+
+syntax = "proto3";
+
+package kiapi.common;
+
+import "google/protobuf/any.proto";
+
+enum ApiStatusCode
+{
+  AS_UNKNOWN        = 0;
+  AS_OK             = 1;
+  AS_TIMEOUT        = 2;
+  AS_BAD_REQUEST    = 3;
+  AS_NOT_READY      = 4;  // KiCad is still starting
+  AS_UNHANDLED      = 5;  // no open editor handles this command
+  AS_TOKEN_MISMATCH = 6;  // a different KiCad instance answered
+  AS_BUSY           = 7;
+  AS_UNIMPLEMENTED  = 8;
+}
+
+message ApiRequestHeader
+{
+  string kicad_token = 1;  // empty, or the token of the instance we expect
+  string client_name = 2;  // shown in KiCad's API log
+}
+
+message ApiRequest
+{
+  ApiRequestHeader header = 1;
+  google.protobuf.Any message = 2;
+}
+
+message ApiResponseHeader
+{
+  string kicad_token = 1;
+}
+
+message ApiResponseStatus
+{
+  ApiStatusCode status = 1;
+  string error_message = 2;
+}
+
+message ApiResponse
+{
+  ApiResponseHeader header = 1;
+  ApiResponseStatus status = 2;
+  google.protobuf.Any message = 3;
+}

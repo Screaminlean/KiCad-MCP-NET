@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="KiCad-MCP-NET/KiCad-MCP-NET.csproj" />
+  <Project Path="KiCad-MCP-NET.Tests/KiCad-MCP-NET.Tests.csproj" />
+</Solution>

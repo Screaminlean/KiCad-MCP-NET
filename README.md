@@ -1,0 +1,222 @@
+# KiCad-MCP-NET
+
+An [MCP](https://modelcontextprotocol.io) server, written in .NET, that lets an AI assistant work with
+[KiCad 10](https://www.kicad.org) projects. With it, an assistant can:
+
+- run design rule checks (DRC) and electrical rule checks (ERC), and explain the results
+- export manufacturing files: Gerbers, drill files, BOM, pick-and-place, STEP
+- query a schematic: list components and fields, and see which pins are on which nets
+- set symbol fields such as MPN or Manufacturer across many parts at once
+- inspect and move footprints on the board open in KiCad, live
+- start KiCad when a tool needs it
+
+## Requirements
+
+- **KiCad 10**, 10.0.7 or newer (tested with 10.0.9 on Windows).
+- **.NET 11 SDK**, only for building. The published exe is self-contained.
+- **KiCad's API server turned on**, for the live board tools only. Turn it on in KiCad under
+  Preferences > Plugins > **Enable KiCad API**, then restart KiCad. The `kicad_enable_api_server` tool can
+  also turn it on, but only while KiCad is closed.
+
+## Build
+
+```powershell
+dotnet publish KiCad-MCP-NET -c Release -r win-x64 -o publish
+```
+
+This produces one self-contained file, `publish\KiCad-MCP-NET.exe`.
+
+To run the unit tests, which need no KiCad installation:
+
+```powershell
+dotnet test KiCad-MCP-NET.slnx
+```
+
+## Add it to an MCP client
+
+**Claude Code**
+
+```powershell
+claude mcp add kicad -- "C:\path\to\publish\KiCad-MCP-NET.exe"
+```
+
+**Claude Desktop** (`claude_desktop_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "kicad": {
+      "command": "C:\\path\\to\\publish\\KiCad-MCP-NET.exe"
+    }
+  }
+}
+```
+
+The server talks MCP over stdio. Its logs go to stderr.
+
+## Configuration
+
+Settings are stored in `~/kicad-mcp-net/config.json`, for example
+`C:\Users\<you>\kicad-mcp-net\config.json`. The file is created on first run with detected values. You can
+edit it by hand, or ask the assistant to use `kicad_set_config`. The server re-reads the file on every
+call, so changes take effect without a restart.
+
+`kicadExe` and `kicadCli` can only be changed by editing the file. The server runs those programs, so the
+assistant is not allowed to change them.
+
+```json
+{
+  "kicadExe": "C:\\Program Files\\KiCad\\10.0\\bin\\kicad.exe",
+  "kicadCli": null,
+  "projectsFolders": [ "C:\\Users\\<you>\\Documents\\KiCad\\10.0\\projects" ],
+  "autoLaunch": true,
+  "launchTimeoutSeconds": 90,
+  "apiSocket": null,
+  "fabOutputFolder": "fab"
+}
+```
+
+| Setting | Meaning |
+|---|---|
+| `kicadExe` | Path to `kicad.exe`. `kicad-cli`, `pcbnew` and `nng.dll` are found next to it. If null or missing, the newest install under Program Files is used. |
+| `kicadCli` | Path to `kicad-cli`, if it is not next to `kicadExe`. |
+| `projectsFolders` | Folders searched, including subfolders, when a project is given by name (e.g. `"my_board"`). Tools also accept a full path to a project folder, `.kicad_pro`, `.kicad_pcb` or `.kicad_sch`. |
+| `autoLaunch` | When a board tool needs KiCad and no KiCad is running, open the project's board in the PCB editor. |
+| `launchTimeoutSeconds` | How long to wait for a launched KiCad to answer. |
+| `apiSocket` | KiCad API socket URL. If null, the server uses `KICAD_API_SOCKET`, then KiCad's default (`ipc://%TEMP%\kicad\api.sock`). `kicad_set_config` only accepts local `ipc://` URLs. |
+| `fabOutputFolder` | Where fabrication outputs go: relative to the project folder, or an absolute path. |
+
+To keep the config somewhere else, for example for testing, set the `KICAD_MCP_NET_HOME` environment variable.
+
+## Tools
+
+### Setup
+
+| Tool | What it does |
+|---|---|
+| `kicad_get_config` | Shows the settings, the resolved KiCad paths, and whether KiCad is running and its API answers. |
+| `kicad_set_config` | Changes settings: projects folders (replace, add or remove), auto-launch, timeouts, API socket, output folder. Not the KiCad executable paths: edit `config.json` for those. |
+| `kicad_list_projects` | Lists the projects in the projects folders, newest first, with their design variants. |
+| `kicad_launch` | Starts KiCad on a project, by default with its board in the PCB editor, and waits for the API. |
+| `kicad_enable_api_server` | Turns on KiCad's "Enable KiCad API" setting while KiCad is closed, and keeps a backup of the settings file. |
+
+### Checks and manufacturing outputs
+
+These tools use `kicad-cli` and work on the **saved** files, with or without KiCad open.
+
+| Tool | What it does |
+|---|---|
+| `kicad_run_drc` | Runs a design rules check, with schematic parity by default. Returns counts by severity and type, plus the violations (errors first) with their positions. |
+| `kicad_run_erc` | Runs an electrical rules check on all sheets, returned the same way. |
+| `kicad_export_fab_outputs` | Writes Gerbers and Excellon drill files, plus a zip ready to upload. Can also write a pick-and-place CSV, a grouped BOM CSV, a STEP model and a schematic PDF, and supports KiCad 10 design variants. An unknown variant or layer name is an error, and other kicad-cli warnings are returned with the result. |
+| `kicad_run_jobset` | Runs a `.kicad_jobset` saved in the project. If it fails, the result lists the jobset's outputs. |
+
+By default, Gerber layers and options come from the board's own Plot dialog settings. Pass `layers` to
+override them.
+
+### Schematic
+
+KiCad 10's API has no schematic commands, so these tools work on the files:
+
+- **Queries** read KiCad's own netlist export, so net names and connectivity match what the editor shows.
+- **Edits** change the `.kicad_sch` files directly. Only the affected property lines change, and the rest of the file is left exactly as KiCad wrote it.
+
+| Tool | What it does |
+|---|---|
+| `kicad_list_components` | Lists components with value, footprint, symbol, sheet, DNP/BOM flags and all fields. Can filter by text or wildcard (`C*`), or show only parts missing a field (e.g. `missingField: "MPN"`). |
+| `kicad_get_connectivity` | Given a reference, lists every pin with its net and what else is on that net. Given a net name (partial names match), lists every pin on it. |
+| `kicad_set_symbol_field` | Sets or adds a field on the given references, on all units and sheets. New fields are hidden unless `visible` is set. Use `dryRun` to preview. Refuses while the schematic is open in KiCad. For a sheet used more than once, the result lists the other references that share the change. |
+
+### Board (live, through KiCad's API)
+
+These tools act on the board **open in KiCad's PCB editor**, including unsaved changes. If KiCad is not
+running and `autoLaunch` is on, the project's board is opened first.
+
+| Tool | What it does |
+|---|---|
+| `kicad_get_board_summary` | Returns board size (from Edge.Cuts), copper and enabled layers, and counts of footprints (front, back, locked, DNP), nets, tracks (and their total length), vias and zones. |
+| `kicad_list_footprints` | Lists footprints with reference, value, library footprint, position (mm), rotation and side. Can filter by text, wildcard or side. |
+| `kicad_move_footprint` | Moves a footprint to an absolute position (`x`/`y`) or by an offset (`dx`/`dy`), and can set the angle (`rotation`) or turn it (`rotateBy`). Each call is one undo step in KiCad. Locked parts are refused unless `ignoreLock` is set. |
+| `kicad_save_board` | Saves the open board. |
+
+Coordinates are in mm, in KiCad's coordinate system, where y grows downward.
+
+## Example prompts
+
+- "Run DRC on USB_UPS_Raspberry and explain the errors."
+- "Which components are missing an MPN?"
+- "What's connected to U2's EN pin?"
+- "Set Manufacturer to Texas Instruments on U2, U3 and U4."
+- "Move J1 2 mm to the left and rotate it 90°, then save."
+- "Make the fab package with a BOM and pick-and-place file."
+
+## Known limitations
+
+- **The board tools need the PCB editor.** If you start KiCad yourself, the PCB editor must be open: the
+  KiCad 10 project manager cannot open it through the API. Auto-launch avoids this by opening the board in
+  the PCB editor directly.
+- **Schematic edits need the schematic closed.** KiCad would otherwise overwrite them on its next save. The
+  server checks KiCad's lock files (`~name.kicad_sch.lck`) and refuses to edit an open schematic. A lock
+  left behind by a KiCad crash has to be deleted by hand.
+- **Sheets used more than once share their field values.** KiCad keeps one copy of the symbols of a
+  sheet used several times, so setting a field on `U201` also sets it on `U301`. The result of
+  `kicad_set_symbol_field` lists these references under `sharedWith`.
+- **Changing the Reference field is not supported.** Use KiCad's annotation instead.
+- **On Windows, only the first KiCad window serves the API.** KiCad 10 checks for its API socket as a file,
+  which a Windows named pipe never is, so a second KiCad instance runs without an API. When KiCad is
+  already running, the server will not start another instance for a different board; open that board in
+  the running KiCad, or close KiCad and let the server open it.
+- **Tracks do not follow a moved footprint.** `kicad_move_footprint` moves the footprint only, like
+  setting its position in KiCad's properties dialog. Moving a routed part leaves its tracks behind, and
+  KiCad may change the nets of nearby tracks. Run DRC after moving routed parts.
+- **Some footprint contents cannot be moved.** KiCad's API rebuilds a moved footprint from what the server
+  sends, so the server refuses what it cannot send back intact:
+  - footprints that contain a dimension;
+  - footprints with a bordered text box, because the API does not carry the border's line width and style;
+  - text boxes and rounded rectangles at angles that are not multiples of 90°.
+
+  Rectangles turned to such an angle become polygons, as they do in KiCad.
+- **Only Windows has been tested.** The code has paths for macOS and Linux, but they have not been tried.
+
+## How it works
+
+```
+MCP client ──stdio──► KiCad-MCP-NET ──► kicad-cli            (checks, exports, netlist)
+                                     ──► .kicad_sch files     (field edits)
+                                     ──► KiCad IPC API         (live board)
+                                         protobuf over NNG, using KiCad's own nng.dll
+```
+
+| Path | Contents |
+|---|---|
+| `KiCad-MCP-NET/Tools/` | The MCP tools |
+| `KiCad-MCP-NET/Config/` | Reading and writing `config.json` |
+| `KiCad-MCP-NET/KiCad/` | Finding KiCad, resolving projects, running `kicad-cli`, launching KiCad |
+| `KiCad-MCP-NET/Ipc/` | The NNG binding, the IPC API client and session, and the footprint move/rotate transform |
+| `KiCad-MCP-NET/SExpr/` | A parser for KiCad's S-expression files that keeps source positions, so edits only replace the text that changes |
+| `KiCad-MCP-NET/Schematic/` | Netlist reading and symbol field editing |
+| `KiCad-MCP-NET/Proto/` | Hand-written `.proto` definitions for the part of KiCad's API the server uses, compiled to C# at build time |
+
+### KiCad API definitions
+
+The files in `KiCad-MCP-NET/Proto/` are this project's own. They describe only the messages and fields the
+server uses. Two things must match KiCad exactly:
+
+- **Package names**, because they form the protobuf `Any` type URLs.
+- **Field numbers**, because they are the wire format.
+
+Fields not listed are kept as unknown fields when a message is parsed, and sent back unchanged. That is
+what lets the server update a footprint without describing every one of its properties.
+
+To use another part of the API, add the messages or fields you need. Take their names and numbers from
+KiCad's own definitions, which are in `api/proto` on the `10.0` branch of the
+[KiCad source](https://gitlab.com/kicad/code/kicad).
+
+**Moving footprints:** when KiCad applies an updated footprint, it rebuilds all of its pads, graphics and
+texts from the message, at the absolute coordinates the message holds. `Ipc/FootprintTransform.cs`
+therefore moves and rotates every child item itself, as KiCad's own rotate does. It refuses footprints
+that contain item types it cannot transform, such as dimensions.
+
+## Licence
+
+[MIT License](LICENSE). The program, including its `.proto` definitions, is this project's own work.

@@ -1,0 +1,114 @@
+(export
+	(version "E")
+	(design
+		(source "fixture.kicad_sch")
+		(tool "Eeschema 10.0.9")
+	)
+	(components
+		(comp
+			(ref "R1")
+			(value "10k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
+			(fields
+				(field
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+				(field
+					(name "MPN") "RC0603FR-0710KL")
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "fixture")
+			)
+			(property
+				(name "dnp")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "22222222-0000-0000-0000-000000000001")
+		)
+		(comp
+			(ref "U1")
+			(value "LM358")
+			(footprint "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
+			(fields
+				(field
+					(name "Footprint") "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
+				(field
+					(name "Datasheet") "http://www.ti.com/lit/ds/symlink/lm358.pdf")
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Amplifier_Operational")
+				(part "LM358")
+				(description "")
+			)
+			(property
+				(name "exclude_from_bom")
+			)
+			(property
+				(name "exclude_from_board")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "22222222-0000-0000-0000-000000000011")
+		)
+		(comp
+			(ref "R201")
+			(value "4k7")
+			(fields
+				(field
+					(name "Footprint"))
+			)
+			(sheetpath
+				(names "/Amplifier A/")
+				(tstamps "/55555555-0000-0000-0000-000000000001/")
+			)
+			(tstamps "44444444-0000-0000-0000-000000000001")
+		)
+	)
+	(nets
+		(net
+			(code "1")
+			(name "GND")
+			(class "Power")
+			(node
+				(ref "R1")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "4")
+				(pinfunction "V-")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "2")
+			(name "/Amplifier A/OUT")
+			(class "")
+			(node
+				(ref "R201")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+	)
+)

@@ -1,0 +1,62 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.0.1] - 2026-12-19
+
+First version: an MCP server for KiCad 10.
+
+### Added
+
+- **Configuration** in `~/kicad-mcp-net/config.json`, created on first run with the detected KiCad install
+  and projects folder. Includes the `kicad_get_config` and `kicad_set_config` tools. The
+  `KICAD_MCP_NET_HOME` environment variable moves the config folder. The KiCad and `kicad-cli`
+  executable paths can only be changed by editing the file, so a client cannot make the server run
+  another program. `kicad_set_config` accepts only local `ipc://` API sockets.
+- **Project lookup** by name across the configured projects folders, or by path to a folder or a
+  `.kicad_pro`, `.kicad_pcb` or `.kicad_sch` file. Includes the `kicad_list_projects` tool.
+- **Starting KiCad:**
+  - Board tools open the project's board in the PCB editor when KiCad is not running (`autoLaunch`).
+  - `kicad_launch` starts KiCad on request.
+  - `kicad_enable_api_server` turns on KiCad's "Enable KiCad API" setting while KiCad is closed.
+- **Checks** through kicad-cli: `kicad_run_drc`, with schematic parity, and `kicad_run_erc`. Results are
+  grouped by severity and type, with errors first.
+- **Manufacturing outputs** through kicad-cli:
+  - `kicad_export_fab_outputs` writes Gerbers and drill files with an upload-ready zip, plus optional
+    pick-and-place, BOM, STEP and schematic PDF. It supports design variants.
+  - `kicad_run_jobset` runs a project's `.kicad_jobset`.
+- **Schematic tools:**
+  - `kicad_list_components` and `kicad_get_connectivity` read KiCad's own netlist export.
+  - `kicad_set_symbol_field` sets or adds symbol fields by editing only the affected lines of the
+    `.kicad_sch` files. It has a dry-run option and refuses while the schematic is open in KiCad.
+- **Live board tools** through KiCad's IPC API (protobuf over NNG): `kicad_get_board_summary`,
+  `kicad_list_footprints`, `kicad_move_footprint` and `kicad_save_board`. `kicad_move_footprint` moves
+  and rotates the footprint's pads, graphics, texts and zones with it, as one undo step.
+- When several KiCad windows have boards open, the board tools find the one with the requested project's
+  board, and ask which board to use when no project is given.
+- Clearer errors:
+  - `kicad_export_fab_outputs` rejects unknown variant and layer names; kicad-cli accepts both silently.
+  - `kicad_run_jobset` lists the jobset's outputs when the run fails.
+  - `kicad_move_footprint` refuses footprints with a bordered text box, whose border KiCad's API would
+    reset.
+  - `kicad_set_symbol_field` tells a stale lock file (left after a crash) apart from a schematic open
+    in KiCad.
+- `kicad_set_symbol_field` reports, as `sharedWith`, the other references that a change on a reused sheet
+  also affects.
+- `kicad_list_projects` lists each project's design variants.
+- Hand-written `.proto` definitions for the part of KiCad 10's IPC API the server uses, compiled to C# at
+  build time.
+- MIT licence for the project's own code.
+- Unit tests (`KiCad-MCP-NET.Tests`) for the footprint transform, schematic field editor, S-expression and
+  netlist parsers, project lookup and configuration, and a GitHub Actions workflow that builds and runs
+  them on Windows.
+
+### Changed
+
+- The project builds without `icon.ico`: the application icon is only applied when the file exists.
+

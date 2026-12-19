@@ -1,0 +1,208 @@
+// KiCad-MCP-NET - MIT License, see LICENSE.
+//
+// Shared value types of KiCad's IPC API (subset used by this server; see envelope.proto).
+// Lengths are integer nanometres.
+
+syntax = "proto3";
+
+package kiapi.common.types;
+
+message KIID
+{
+  string value = 1;  // UUID of an item
+}
+
+message KiCadVersion
+{
+  uint32 major = 1;
+  uint32 minor = 2;
+  uint32 patch = 3;
+  string full_version = 4;
+}
+
+enum DocumentType
+{
+  DOCTYPE_UNKNOWN   = 0;
+  DOCTYPE_SCHEMATIC = 1;
+  DOCTYPE_PCB       = 3;
+}
+
+message ProjectSpecifier
+{
+  string name = 1;
+  string path = 2;  // project folder
+}
+
+// Identifies an open document. Only boards are addressed here.
+message DocumentSpecifier
+{
+  DocumentType type = 1;
+  oneof identifier
+  {
+    string board_filename = 4;  // file name only, e.g. "board.kicad_pcb"
+  }
+  ProjectSpecifier project = 5;
+}
+
+message ItemHeader
+{
+  DocumentSpecifier document = 1;
+  KIID container = 2;
+}
+
+enum ItemRequestStatus
+{
+  IRS_UNKNOWN            = 0;
+  IRS_OK                 = 1;
+  IRS_DOCUMENT_NOT_FOUND = 2;
+  IRS_FIELD_MASK_INVALID = 3;
+}
+
+// Item kinds that can be requested with GetItems.
+enum KiCadObjectType
+{
+  KOT_UNKNOWN       = 0;
+  KOT_PCB_FOOTPRINT = 1;
+  KOT_PCB_SHAPE     = 3;
+  KOT_PCB_TRACE     = 11;
+  KOT_PCB_VIA       = 12;
+  KOT_PCB_ARC       = 13;
+  KOT_PCB_ZONE      = 16;
+}
+
+enum LockedState
+{
+  LS_UNKNOWN  = 0;
+  LS_UNLOCKED = 1;
+  LS_LOCKED   = 2;
+}
+
+message Vector2
+{
+  int64 x_nm = 1;
+  int64 y_nm = 2;
+}
+
+message Box2
+{
+  Vector2 position = 1;  // top-left corner
+  Vector2 size = 2;
+}
+
+message Angle
+{
+  double value_degrees = 1;
+}
+
+message LibraryIdentifier
+{
+  string library_nickname = 1;
+  string entry_name = 2;
+}
+
+message Distance
+{
+  int64 value_nm = 1;
+}
+
+message TextAttributes
+{
+  Angle angle = 4;  // absolute text angle on the board
+}
+
+message Text
+{
+  Vector2 position = 2;
+  TextAttributes attributes = 3;
+  string text = 5;
+}
+
+message TextBox
+{
+  Vector2 top_left = 2;
+  Vector2 bottom_right = 3;
+  TextAttributes attributes = 4;
+  bool border_enabled = 8;  // since KiCad 10.0.7
+}
+
+// ---- Geometry. Points are absolute board coordinates. ----
+
+message GraphicSegmentAttributes
+{
+  Vector2 start = 1;
+  Vector2 end = 2;
+}
+
+message GraphicRectangleAttributes
+{
+  Vector2 top_left = 1;
+  Vector2 bottom_right = 2;
+  Distance corner_radius = 3;
+}
+
+message GraphicArcAttributes
+{
+  Vector2 start = 1;
+  Vector2 mid = 2;
+  Vector2 end = 3;
+}
+
+message GraphicCircleAttributes
+{
+  Vector2 center = 1;
+  Vector2 radius_point = 2;
+}
+
+message GraphicBezierAttributes
+{
+  Vector2 start = 1;
+  Vector2 control1 = 2;
+  Vector2 control2 = 3;
+  Vector2 end = 4;
+}
+
+message ArcStartMidEnd
+{
+  Vector2 start = 1;
+  Vector2 mid = 2;
+  Vector2 end = 3;
+}
+
+message PolyLineNode
+{
+  oneof geometry
+  {
+    Vector2 point = 1;
+    ArcStartMidEnd arc = 2;
+  }
+}
+
+message PolyLine
+{
+  repeated PolyLineNode nodes = 1;
+  bool closed = 2;
+}
+
+message PolygonWithHoles
+{
+  PolyLine outline = 1;
+  repeated PolyLine holes = 2;
+}
+
+message PolySet
+{
+  repeated PolygonWithHoles polygons = 1;
+}
+
+message GraphicShape
+{
+  oneof geometry
+  {
+    GraphicSegmentAttributes segment = 4;
+    GraphicRectangleAttributes rectangle = 5;
+    GraphicArcAttributes arc = 6;
+    GraphicCircleAttributes circle = 7;
+    PolySet polygon = 8;
+    GraphicBezierAttributes bezier = 9;
+  }
+}

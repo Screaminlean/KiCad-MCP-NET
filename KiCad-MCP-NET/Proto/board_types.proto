@@ -1,0 +1,196 @@
+// KiCad-MCP-NET - MIT License, see LICENSE.
+//
+// PCB item types of KiCad's IPC API (subset used by this server; see envelope.proto).
+
+syntax = "proto3";
+
+package kiapi.board.types;
+
+import "google/protobuf/any.proto";
+import "common_types.proto";
+
+// Board layers. The numbers are KiCad's API layer ids.
+enum BoardLayer
+{
+  BL_UNKNOWN    = 0;
+  BL_UNDEFINED  = 1;
+  BL_UNSELECTED = 2;
+  BL_F_Cu       = 3;
+  BL_In1_Cu     = 4;
+  BL_In2_Cu     = 5;
+  BL_In3_Cu     = 6;
+  BL_In4_Cu     = 7;
+  BL_In5_Cu     = 8;
+  BL_In6_Cu     = 9;
+  BL_In7_Cu     = 10;
+  BL_In8_Cu     = 11;
+  BL_In9_Cu     = 12;
+  BL_In10_Cu    = 13;
+  BL_In11_Cu    = 14;
+  BL_In12_Cu    = 15;
+  BL_In13_Cu    = 16;
+  BL_In14_Cu    = 17;
+  BL_In15_Cu    = 18;
+  BL_In16_Cu    = 19;
+  BL_In17_Cu    = 20;
+  BL_In18_Cu    = 21;
+  BL_In19_Cu    = 22;
+  BL_In20_Cu    = 23;
+  BL_In21_Cu    = 24;
+  BL_In22_Cu    = 25;
+  BL_In23_Cu    = 26;
+  BL_In24_Cu    = 27;
+  BL_In25_Cu    = 28;
+  BL_In26_Cu    = 29;
+  BL_In27_Cu    = 30;
+  BL_In28_Cu    = 31;
+  BL_In29_Cu    = 32;
+  BL_In30_Cu    = 33;
+  BL_B_Cu       = 34;
+  BL_B_Adhes    = 35;
+  BL_F_Adhes    = 36;
+  BL_B_Paste    = 37;
+  BL_F_Paste    = 38;
+  BL_B_SilkS    = 39;
+  BL_F_SilkS    = 40;
+  BL_B_Mask     = 41;
+  BL_F_Mask     = 42;
+  BL_Dwgs_User  = 43;
+  BL_Cmts_User  = 44;
+  BL_Eco1_User  = 45;
+  BL_Eco2_User  = 46;
+  BL_Edge_Cuts  = 47;
+  BL_Margin     = 48;
+  BL_B_CrtYd    = 49;
+  BL_F_CrtYd    = 50;
+  BL_B_Fab      = 51;
+  BL_F_Fab      = 52;
+  BL_User_1     = 53;
+  BL_User_2     = 54;
+  BL_User_3     = 55;
+  BL_User_4     = 56;
+  BL_User_5     = 57;
+  BL_User_6     = 58;
+  BL_User_7     = 59;
+  BL_User_8     = 60;
+  BL_User_9     = 61;
+  BL_Rescue     = 62;
+  BL_User_10    = 63;
+  BL_User_11    = 64;
+  BL_User_12    = 65;
+  BL_User_13    = 66;
+  BL_User_14    = 67;
+  BL_User_15    = 68;
+}
+
+message NetCode
+{
+  int32 value = 1;
+}
+
+message Net
+{
+  NetCode code = 1;
+  string name = 2;
+}
+
+message Track
+{
+  kiapi.common.types.KIID id = 1;
+  kiapi.common.types.Vector2 start = 2;
+  kiapi.common.types.Vector2 end = 3;
+  BoardLayer layer = 6;
+  Net net = 7;
+}
+
+// A graphic line, arc, circle, rectangle or polygon on a board layer (e.g. the Edge.Cuts outline).
+message BoardGraphicShape
+{
+  kiapi.common.types.GraphicShape shape = 1;
+  BoardLayer layer = 2;
+  kiapi.common.types.KIID id = 4;
+}
+
+message PadStack
+{
+  kiapi.common.types.Angle angle = 6;  // absolute pad orientation
+}
+
+// Pad offsets and custom pad shapes are pad-relative, so they are not listed here.
+message Pad
+{
+  kiapi.common.types.KIID id = 1;
+  string number = 3;
+  PadStack pad_stack = 6;
+  kiapi.common.types.Vector2 position = 7;
+}
+
+message BoardTextBox
+{
+  kiapi.common.types.TextBox textbox = 2;
+}
+
+message ZoneFilledPolygons
+{
+  BoardLayer layer = 1;
+  kiapi.common.types.PolySet shapes = 2;
+}
+
+message Zone
+{
+  kiapi.common.types.PolySet outline = 4;
+  repeated ZoneFilledPolygons filled_polygons = 10;
+}
+
+message Barcode
+{
+  kiapi.common.types.Vector2 position = 5;
+  kiapi.common.types.Angle orientation = 6;
+}
+
+message ReferencePoint
+{
+  kiapi.common.types.Vector2 position = 3;
+}
+
+message BoardText
+{
+  kiapi.common.types.Text text = 2;
+}
+
+// Reference, value, datasheet or description field of a footprint.
+message Field
+{
+  BoardText text = 3;
+}
+
+message FootprintAttributes
+{
+  bool do_not_populate = 7;
+}
+
+// The library footprint a placed footprint was made from.
+message Footprint
+{
+  kiapi.common.types.LibraryIdentifier id = 1;
+  // Pads, graphics, texts, user fields, zones, groups and 3D models, in absolute board coordinates.
+  // KiCad rebuilds all of them from this list when the footprint is updated.
+  repeated google.protobuf.Any items = 11;
+}
+
+// A footprint placed on the board.
+message FootprintInstance
+{
+  kiapi.common.types.KIID id = 1;
+  kiapi.common.types.Vector2 position = 2;
+  kiapi.common.types.Angle orientation = 3;
+  BoardLayer layer = 4;
+  kiapi.common.types.LockedState locked = 5;
+  Footprint definition = 6;
+  Field reference_field = 7;
+  Field value_field = 8;
+  Field datasheet_field = 9;
+  Field description_field = 10;
+  FootprintAttributes attributes = 11;
+  string symbol_sheet_name = 14;
+}

@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "filename": "fixture.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "variants": [
+      { "name": "Lite", "description": "No op-amp" },
+      { "name": "Full", "description": "" }
+    ]
+  }
+}
