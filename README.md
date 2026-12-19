@@ -5,7 +5,9 @@
 [![License: MIT](https://img.shields.io/github/license/Screaminlean/KiCad-MCP-NET)](LICENSE)
 [![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com)
 [![KiCad 10](https://img.shields.io/badge/KiCad-10.0.7%2B-314CB0?logo=kicad&logoColor=white)](https://www.kicad.org)
-[![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)](#known-limitations)
+[![Windows: tested](https://img.shields.io/badge/Windows-tested-0078D6)](#requirements)
+[![Linux: help wanted](https://img.shields.io/badge/Linux-help%20wanted-FCC624?logo=linux&logoColor=black)](#help-wanted-macos-and-linux)
+[![macOS: help wanted](https://img.shields.io/badge/macOS-help%20wanted-000000?logo=apple&logoColor=white)](#help-wanted-macos-and-linux)
 
 An [MCP](https://modelcontextprotocol.io) server, written in .NET, that lets an AI assistant work with
 [KiCad 10](https://www.kicad.org) projects. With it, an assistant can:
