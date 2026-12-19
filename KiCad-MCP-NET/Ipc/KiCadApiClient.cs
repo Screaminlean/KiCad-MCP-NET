@@ -62,15 +62,33 @@ public sealed class KiCadApiClient
         _selectedSocket = url;
     }
 
-    public static string DefaultSocketUrl => OperatingSystem.IsWindows()
-        ? "ipc://" + Path.Combine(Path.GetTempPath(), "kicad", "api.sock")
-        : "ipc:///tmp/kicad/api.sock";
+    /// <summary>
+    /// KiCad's default socket. KiCad puts it in a kicad folder in its temp folder: %TEMP% on Windows, /tmp on
+    /// macOS and Linux, and for a Flatpak the sandbox's own temp folder, which the host sees in the app's cache.
+    /// </summary>
+    public string DefaultSocketUrl => "ipc://" + Path.Combine(SocketFolder(), "api.sock");
+
+    private string SocketFolder()
+    {
+        if (OperatingSystem.IsWindows()) return Path.Combine(Path.GetTempPath(), "kicad");
+        try
+        {
+            if (KiCadPackages.SocketFolder(_install.Packaging,
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)) is { } sandboxed)
+                return sandboxed;
+        }
+        catch (InvalidOperationException)
+        {
+            // KiCad not found: use the usual place.
+        }
+        return "/tmp/kicad";
+    }
 
     /// <summary>
     /// API sockets that exist right now. On Windows NNG's ipc transport uses named pipes, so they can be listed.
     /// A second KiCad instance listens on api-&lt;pid&gt;.sock.
     /// </summary>
-    public static List<string> DiscoverSockets()
+    public List<string> DiscoverSockets()
     {
         var found = new List<string>();
         try
@@ -83,9 +101,9 @@ public sealed class KiCadApiClient
                                 && p.EndsWith(".sock", StringComparison.OrdinalIgnoreCase))
                     .Select(p => "ipc://" + p));
             }
-            else if (Directory.Exists("/tmp/kicad"))
+            else if (Directory.Exists(SocketFolder()))
             {
-                found.AddRange(Directory.GetFiles("/tmp/kicad", "api*.sock").Select(p => "ipc://" + p));
+                found.AddRange(Directory.GetFiles(SocketFolder(), "api*.sock").Select(p => "ipc://" + p));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

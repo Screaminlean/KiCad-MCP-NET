@@ -103,7 +103,7 @@ public sealed class NetlistService
 
     private static async Task<Netlist> ExportAsync(KiCadCli cli, string schematic, string projectDir, CancellationToken ct)
     {
-        var tmp = Path.Combine(Path.GetTempPath(), $"kicad-mcp-net-{Guid.NewGuid():N}.net");
+        var tmp = cli.TempPath($"kicad-mcp-net-{Guid.NewGuid():N}.net");
         try
         {
             await cli.RunCheckedAsync(

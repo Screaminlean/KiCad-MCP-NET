@@ -9,6 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Flatpak and Snap installs of KiCad on Linux. The server finds the Flathub Flatpak (`org.kicad.KiCad`, system
+  or user install) and the Snap after any native install, or uses the one `kicadExe` points to, and runs
+  KiCad's programs through the sandbox (`flatpak run --command=kicad-cli org.kicad.KiCad`,
+  `/snap/bin/kicad.kicad-cli`). kicad-cli's temporary files go in a folder the sandbox can reach, and
+  `kicad_enable_api_server` changes the sandbox's own settings. With the Flatpak, the board tools also work:
+  they use its API socket in `~/.var/app/org.kicad.KiCad/cache/tmp/kicad` and its own NNG library.
+  `kicad_get_config` shows the kind of install and the kicad-cli command. Every tool was tested with KiCad
+  10.0.9 from Flathub and from KiCad's Ubuntu PPA on Ubuntu 24.04. The Snap is untested, because it still
+  has KiCad 9. ([#9](https://github.com/Screaminlean/KiCad-MCP-NET/issues/9))
+
 - `nngLibrary` setting in `config.json` for the NNG library the board tools load, for when it is not found
   automatically. Like `kicadExe`, it can only be set by editing the file. ([#8](https://github.com/Screaminlean/KiCad-MCP-NET/issues/8))
 
@@ -23,6 +33,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The README, CONTRIBUTING and the bug report form say Linux is tested, with which installs, and keep asking
+  for help with macOS and other Linux setups.
 - CI runs the unit tests on Linux and macOS as well as Windows. The test for a locked `config.json` on save
   runs on Windows only; on Linux and macOS a new test checks that saving replaces the file even while another
   program has it open. ([#7](https://github.com/Screaminlean/KiCad-MCP-NET/issues/7))

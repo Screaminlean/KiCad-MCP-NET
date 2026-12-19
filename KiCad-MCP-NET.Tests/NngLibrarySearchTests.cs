@@ -72,6 +72,29 @@ public sealed class NngLibrarySearchTests
     }
 
     [Fact]
+    public void AFlatpakKiCad_UsesTheLibraryInsideTheApp_First()
+    {
+        // The Flathub app ships libnng.so.1 in /app/lib, which the host sees under the installation's app folder.
+        var candidates = NngLibrarySearch.Candidates("/var/lib/flatpak/exports/bin/org.kicad.KiCad",
+            KiCadPlatform.Linux, Architecture.X64);
+        Assert.Equal("/var/lib/flatpak/app/org.kicad.KiCad/current/active/files/lib/libnng.so.1", candidates[0]);
+        Assert.DoesNotContain(candidates, c => c.StartsWith("/var/lib/flatpak/exports/"));
+        Assert.Contains("/usr/lib/x86_64-linux-gnu/libnng.so.1", candidates);
+
+        var lookup = Find(KiCadPlatform.Linux, "/var/lib/flatpak/exports/bin/org.kicad.KiCad",
+            "/var/lib/flatpak/app/org.kicad.KiCad/current/active/files/lib/libnng.so.1");
+        Assert.Equal("inside the Flatpak", lookup.Source);
+    }
+
+    [Fact]
+    public void ASnapKiCad_LooksInsideTheSnap_First()
+    {
+        var candidates = NngLibrarySearch.Candidates("/snap/bin/kicad", KiCadPlatform.Linux, Architecture.X64);
+        Assert.Equal("/snap/kicad/current/usr/lib/x86_64-linux-gnu/libnng.so.1", candidates[0]);
+        Assert.DoesNotContain(candidates, c => c.StartsWith("/snap/bin/"));
+    }
+
+    [Fact]
     public void ALibraryNextToKiCad_IsReportedAsSuch()
     {
         var lookup = Find(KiCadPlatform.Windows, @"C:\KiCad\bin\kicad.exe", @"C:\KiCad\bin\nng.dll");

@@ -117,7 +117,7 @@ public sealed class KiCadSession(KiCadApiClient api, KiCadLauncher launcher, Con
         var current = api.SocketUrl;
         var candidates = new List<string> { current };
         if (api.PinnedSocket is null)
-            candidates.AddRange(KiCadApiClient.DiscoverSockets().Where(s => !string.Equals(s, current, StringComparison.OrdinalIgnoreCase)));
+            candidates.AddRange(api.DiscoverSockets().Where(s => !string.Equals(s, current, StringComparison.OrdinalIgnoreCase)));
 
         var all = new List<DocumentSpecifier>();
         DocumentSpecifier? match = null;
@@ -150,7 +150,7 @@ public sealed class KiCadSession(KiCadApiClient api, KiCadLauncher launcher, Con
     {
         if (api.PinnedSocket is not null) return false;
         var original = api.SocketUrl;
-        foreach (var socket in KiCadApiClient.DiscoverSockets())
+        foreach (var socket in api.DiscoverSockets())
         {
             api.UseSocket(SocketOrDefault(socket));
             if (await api.IsReachableAsync(ct)) return true;
@@ -159,8 +159,8 @@ public sealed class KiCadSession(KiCadApiClient api, KiCadLauncher launcher, Con
         return false;
     }
 
-    private static string? SocketOrDefault(string socket) =>
-        string.Equals(socket, KiCadApiClient.DefaultSocketUrl, StringComparison.OrdinalIgnoreCase) ? null : socket;
+    private string? SocketOrDefault(string socket) =>
+        string.Equals(socket, api.DefaultSocketUrl, StringComparison.OrdinalIgnoreCase) ? null : socket;
 
     /// <summary>Whether a new PCB editor may be started for the project's board.</summary>
     private bool CanLaunchFor(KiCadProject project, out string refusal)

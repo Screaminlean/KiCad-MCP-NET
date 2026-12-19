@@ -6,7 +6,7 @@
 [![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com)
 [![KiCad 10](https://img.shields.io/badge/KiCad-10.0.7%2B-314CB0?logo=kicad&logoColor=white)](https://www.kicad.org)
 [![Windows: tested](https://img.shields.io/badge/Windows-tested-0078D6)](#requirements)
-[![Linux: help wanted](https://img.shields.io/badge/Linux-help%20wanted-FCC624?logo=linux&logoColor=black)](#help-wanted-macos-and-linux)
+[![Linux: tested](https://img.shields.io/badge/Linux-tested-FCC624?logo=linux&logoColor=black)](#linux-native-flatpak-and-snap)
 [![macOS: help wanted](https://img.shields.io/badge/macOS-help%20wanted-000000?logo=apple&logoColor=white)](#help-wanted-macos-and-linux)
 
 An [MCP](https://modelcontextprotocol.io) server, written in .NET, that lets an AI assistant work with
@@ -21,7 +21,8 @@ An [MCP](https://modelcontextprotocol.io) server, written in .NET, that lets an 
 
 ## Requirements
 
-- **KiCad 10**, 10.0.7 or newer (tested with 10.0.9 on Windows).
+- **KiCad 10**, 10.0.7 or newer. Tested with 10.0.9 on Windows, and on Linux (Ubuntu 24.04) with both
+  KiCad's own package and the Flatpak from Flathub. See [Linux](#linux-native-flatpak-and-snap).
 - **.NET 11 SDK**, only for building. The published exe is self-contained.
 - **KiCad's API server turned on**, for the live board tools only. Turn it on in KiCad under
   Preferences > Plugins > **Enable KiCad API**, then restart KiCad. The `kicad_enable_api_server` tool can
@@ -46,7 +47,9 @@ gh attestation verify KiCad-MCP-NET-<version>-win-x64.zip --repo Screaminlean/Ki
 dotnet publish KiCad-MCP-NET -c Release -r win-x64 -o publish
 ```
 
-This produces one self-contained file, `publish\KiCad-MCP-NET.exe`.
+This produces one self-contained file, `publish\KiCad-MCP-NET.exe`. Releases are built for Windows only, so
+on Linux or macOS, build it yourself with `-r linux-x64`, `-r linux-arm64` or `-r osx-arm64`; the result is
+`publish/KiCad-MCP-NET`.
 
 To run the unit tests, which need no KiCad installation:
 
@@ -101,7 +104,7 @@ those files, so the assistant is not allowed to change them.
 
 | Setting | Meaning |
 |---|---|
-| `kicadExe` | Path to `kicad.exe`. `kicad-cli`, `pcbnew` and `nng.dll` are found next to it. If null or missing, the newest install under Program Files is used. |
+| `kicadExe` | Path to `kicad.exe`. `kicad-cli`, `pcbnew` and `nng.dll` are found next to it. If null or missing, the newest install under Program Files is used. On Linux it can also be a Flatpak or Snap launcher (see [Linux](#linux-native-flatpak-and-snap)). |
 | `kicadCli` | Path to `kicad-cli`, if it is not next to `kicadExe`. |
 | `nngLibrary` | Path to the NNG library the board tools use to talk to KiCad, if it is not found automatically. If null, the server looks next to `kicadExe`, in `KiCad.app/Contents/Frameworks` on macOS, and in the system library folders (such as `/usr/lib/x86_64-linux-gnu`, where Linux packages of KiCad get `libnng.so.1`). `kicad_get_config` shows the library found, or every place it looked. |
 | `projectsFolders` | Folders searched, including subfolders, when a project is given by name (e.g. `"my_board"`). Tools also accept a full path to a project folder, `.kicad_pro`, `.kicad_pcb` or `.kicad_sch`. |
@@ -201,27 +204,54 @@ Coordinates are in mm, in KiCad's coordinate system, where y grows downward.
   - text boxes and rounded rectangles at angles that are not multiples of 90°.
 
   Rectangles turned to such an angle become polygons, as they do in KiCad.
-- **Only Windows has been fully tested.** On Linux, the board tools have been tried with KiCad 10.0.9 from
-  KiCad's Ubuntu PPA (Ubuntu 24.04 under WSL). macOS has not been tried. See
-  [Help wanted: macOS and Linux](#help-wanted-macos-and-linux).
+- **macOS has not been tested.** See [Help wanted](#help-wanted-macos-and-linux).
+- **The Snap only works for the kicad-cli tools, and has KiCad 9.** See
+  [Linux](#linux-native-flatpak-and-snap).
+
+## Linux: native, Flatpak and Snap
+
+The server finds KiCad on Linux in this order: `/usr/bin/kicad`, `/usr/local/bin/kicad`, `kicad` on `PATH`,
+the Flatpak, then the Snap. To use a particular one, set `kicadExe` to its launcher:
+
+| Install | `kicadExe` | kicad-cli tools | Board tools | Tested |
+|---|---|---|---|---|
+| Distribution or KiCad's own package (e.g. `ppa:kicad/kicad-10.0-releases`) | `/usr/bin/kicad` | Yes | Yes | KiCad 10.0.9, Ubuntu 24.04 |
+| Flatpak from Flathub (`org.kicad.KiCad`) | `/var/lib/flatpak/exports/bin/org.kicad.KiCad`, or `~/.local/share/flatpak/exports/bin/org.kicad.KiCad` for `flatpak install --user` | Yes | Yes | KiCad 10.0.9, Ubuntu 24.04 |
+| Snap (`kicad`) | `/snap/bin/kicad` | Expected to work once the Snap has KiCad 10 | No | Not tested: the Snap still has KiCad 9 |
+
+Every tool was tested with both the package and the Flatpak, on a copy of a real project, under WSL 2 on
+Windows 11. What differs with a sandboxed KiCad:
+
+- **Projects must be where the sandbox can see them.** The Flatpak can use your home folder, `/media` and
+  `/run/media`; the Snap your home folder (not hidden folders) and removable media. A project in `/tmp`, for
+  example, does not work.
+- **The server runs KiCad through the sandbox**, for example `flatpak run --command=kicad-cli org.kicad.KiCad`.
+  `kicad_get_config` shows the commands in use. Its temporary files (netlists, reports) go in the app's own
+  folder (`~/.var/app/org.kicad.KiCad/cache` or `~/snap/kicad/common`), because the sandbox has its own `/tmp`.
+- **KiCad's settings** are in `~/.var/app/org.kicad.KiCad/config/kicad` for the Flatpak and
+  `~/snap/kicad/current/.config/kicad` for the Snap, and `kicad_enable_api_server` changes those.
+- **The board tools** connect to the Flatpak's API socket in `~/.var/app/org.kicad.KiCad/cache/tmp/kicad`,
+  using the NNG library inside the Flatpak. A Snap gets a private `/tmp` that only root can open, so its
+  socket is out of the server's reach.
+- **The first start of a new install** shows KiCad's setup wizard, and the API does not answer until it is
+  closed. Finish it once, and later launches start without it.
 
 ## Help wanted: macOS and Linux
 
-KiCad-MCP-NET has been fully tested only on Windows; on Linux it has been tried on one Ubuntu install. If
-you use KiCad 10 on **macOS** or **Linux**,
-please help by building it, trying it on a copy of one of your projects, and reporting what works and what
-does not. Even a report that everything works is useful.
+KiCad-MCP-NET is tested on Windows and Linux (see [above](#linux-native-flatpak-and-snap)), but not on
+**macOS**. If you use KiCad 10 on a Mac, or on a Linux setup not in the table (another distribution, an
+Arm machine, KiCad built from source), please help by building it, trying it on a copy of one of your
+projects, and reporting what works and what does not. Even a report that everything works is useful.
 
-The most likely problems are in finding KiCad and in connecting to its API:
+The most likely problems on macOS are in finding KiCad and in connecting to its API:
 
 - **The NNG library.** The live board tools load the NNG library KiCad uses. The server looks next to the
-  `kicad` program, in `KiCad.app/Contents/Frameworks` on macOS, and in the system library folders on Linux.
-  If `kicad_get_config` does not find it, please report where it is; `nngLibrary` in `config.json` works
-  around it meanwhile.
-- **Finding KiCad.** The server looks in `/Applications/KiCad/KiCad.app` on macOS, in `/usr/bin` and
-  `/usr/local/bin` on Linux, and on `PATH`. Flatpak and Snap installs are not handled yet.
+  `kicad` program, in `KiCad.app/Contents/Frameworks`, and in Homebrew's library folders. If
+  `kicad_get_config` does not find it, please report where it is; `nngLibrary` in `config.json` works around
+  it meanwhile.
+- **Finding KiCad.** The server looks in `/Applications/KiCad/KiCad.app` and on `PATH`.
 - **The API socket** (`/tmp/kicad/api.sock`), starting KiCad, and the location of KiCad's settings
-  (`kicad_common.json`).
+  (`~/Library/Preferences/kicad`).
 
 [CONTRIBUTING.md](CONTRIBUTING.md#testing-on-macos-and-linux) explains how to build, what to try and how
 to report it. Report results with the **Bug report** form under Issues, or send a pull request with a fix.
