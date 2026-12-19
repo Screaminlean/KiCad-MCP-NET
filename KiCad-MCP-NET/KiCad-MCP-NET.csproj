@@ -55,6 +55,11 @@
     <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
   </ItemGroup>
 
+  <!-- Lets the unit tests reach internal test hooks, such as NetlistService's export delegate -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="KiCad-MCP-NET.Tests" />
+  </ItemGroup>
+
   <!-- Hand-written subset of KiCad's IPC API message definitions (MIT, this project's own).
        Message classes only: KiCad's API is protobuf over NNG, not gRPC. -->
   <ItemGroup>

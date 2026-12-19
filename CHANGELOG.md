@@ -13,6 +13,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   server waits briefly (up to about 0.75 s) for a locked, briefly missing or half-written file. It reads
   the file without blocking other programs. If the file stays locked, the error names it, and no temporary
   file is left behind. ([#1](https://github.com/Screaminlean/KiCad-MCP-NET/issues/1))
+- `kicad_list_components` and `kicad_get_connectivity` no longer return out-of-date results after a sheet
+  is deleted or renamed, after an older copy of a sheet is restored, or after a change to a sheet outside
+  the project folder. The cached netlist is now checked against every sheet file in the design, by path,
+  size and write time. ([#2](https://github.com/Screaminlean/KiCad-MCP-NET/issues/2))
+
+### Changed
+
+- The netlist cache checks only the design's own sheet files, instead of searching the whole project folder
+  on every call. Calls for a project that is not cached yet share one `kicad-cli` export, and the cache
+  keeps the 8 most recently used projects. ([#2](https://github.com/Screaminlean/KiCad-MCP-NET/issues/2))
 
 ## [1.0.0] - 2026-12-19
 
