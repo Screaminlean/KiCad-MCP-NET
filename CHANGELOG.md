@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- CI runs the unit tests on Linux and macOS as well as Windows. The test for a locked `config.json` on save
+  runs on Windows only; on Linux and macOS a new test checks that saving replaces the file even while another
+  program has it open. ([#7](https://github.com/Screaminlean/KiCad-MCP-NET/issues/7))
+
 ## [1.1.0] - 2026-12-19
 
 ### Added

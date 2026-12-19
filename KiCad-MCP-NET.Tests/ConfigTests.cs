@@ -131,7 +131,8 @@ public sealed class ConfigStoreTests : IDisposable
         Assert.Equal("out", store.Load().FabOutputFolder);
     }
 
-    [Fact]
+    // On Linux and macOS a file can be replaced while another program has it open, so saving succeeds there.
+    [WindowsFact("only Windows stops a file from being replaced while another program has it open.")]
     public void Save_ReportsAFileThatStaysLocked_AndLeavesNoTemporaryFile()
     {
         var store = Store(_temp.Dir("home"), "{}");
@@ -145,6 +146,20 @@ public sealed class ConfigStoreTests : IDisposable
         }
 
         Assert.Equal("fab", store.Load().FabOutputFolder);
+        Assert.Equal(new[] { "config.json" }, Directory.GetFiles(store.ConfigDirectory).Select(f => Path.GetFileName(f)).ToArray());
+    }
+
+    [UnixFact("Windows stops a file from being replaced while another program has it open.")]
+    public void Save_ReplacesAFileThatAnotherProgramHasOpen()
+    {
+        var store = Store(_temp.Dir("home"), "{}");
+        var config = store.Load();
+        config.FabOutputFolder = "out";
+
+        using (new FileStream(store.ConfigPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            store.Save(config);
+
+        Assert.Equal("out", store.Load().FabOutputFolder);
         Assert.Equal(new[] { "config.json" }, Directory.GetFiles(store.ConfigDirectory).Select(f => Path.GetFileName(f)).ToArray());
     }
 
