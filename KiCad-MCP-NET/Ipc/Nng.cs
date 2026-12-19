@@ -33,6 +33,10 @@ internal static partial class Nng
 
         var path = LibraryLocator?.Invoke();
         if (path is not null && NativeLibrary.TryLoad(path, out var handle)) return handle;
+
+        // Linux distributions install only the versioned name (libnng.so.1) unless the -dev package is there;
+        // the dynamic loader still finds it by that name in folders this server does not list.
+        if (OperatingSystem.IsLinux() && NativeLibrary.TryLoad("libnng.so.1", out handle)) return handle;
         return NativeLibrary.TryLoad(name, assembly, searchPath, out handle) ? handle : IntPtr.Zero;
     }
 
@@ -68,3 +72,6 @@ public sealed class NngException(int code, string message) : Exception(message)
 {
     public int Code { get; } = code;
 }
+
+/// <summary>The NNG library could not be loaded, so KiCad's API cannot be used at all.</summary>
+public sealed class NngLibraryNotFoundException(string message, Exception inner) : InvalidOperationException(message, inner);

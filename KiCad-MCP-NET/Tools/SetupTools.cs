@@ -24,6 +24,11 @@ public sealed class SetupTools(
         string? Try(Func<string> f) { try { return f(); } catch (InvalidOperationException ex) { return "ERROR: " + ex.Message; } }
 
         var running = launcher.RunningInstances();
+        var nng = install.FindNngLibrary();
+        object apiReachable;
+        try { apiReachable = await session.Api.IsReachableAsync(ct); }
+        catch (NngLibraryNotFoundException ex) { apiReachable = "ERROR: " + ex.Message; }
+
         return new
         {
             configFile = store.ConfigPath,
@@ -32,7 +37,9 @@ public sealed class SetupTools(
             {
                 kicadExe = Try(() => install.KiCadExe),
                 kicadCli = Try(() => install.KiCadCli),
-                nngLibrary = install.NngLibrary,
+                nngLibrary = nng.Path is not null
+                    ? (object)new { path = nng.Path, foundBy = nng.Source }
+                    : new { path = (string?)null, error = nng.Error ?? "Not found.", searched = nng.Searched },
                 apiSocket = session.Api.SocketUrl,
             },
             kicad = new
@@ -40,7 +47,7 @@ public sealed class SetupTools(
                 running = running.Select(r => new { r.Pid, r.Name, window = r.MainWindowTitle }),
                 apiServerEnabledInSettings = launcher.IsApiServerEnabled(),
                 kicadSettingsFile = launcher.CommonSettingsPath,
-                apiReachable = await session.Api.IsReachableAsync(ct),
+                apiReachable,
                 apiSocketsFound = KiCadApiClient.DiscoverSockets(),
             },
         };
@@ -48,8 +55,9 @@ public sealed class SetupTools(
 
     [McpServerTool(Name = "kicad_set_config", Idempotent = true)]
     [Description("Changes settings in ~/kicad-mcp-net/config.json. Only the arguments given are changed. " +
-                 "The KiCad and kicad-cli executable paths cannot be changed here, because the server runs those " +
-                 "files: they are auto-detected, and the user can set kicadExe and kicadCli by editing config.json.")]
+                 "The KiCad and kicad-cli executable paths and the NNG library path cannot be changed here, because " +
+                 "the server runs or loads those files: they are auto-detected, and the user can set kicadExe, " +
+                 "kicadCli and nngLibrary by editing config.json.")]
     public Task<string> SetConfig(
         [Description("Replaces the list of folders searched for projects.")] string[]? projectsFolders = null,
         [Description("Adds one folder to the projects folders.")] string? addProjectsFolder = null,

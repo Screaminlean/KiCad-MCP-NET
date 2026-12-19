@@ -8,13 +8,20 @@ namespace KiCad_MCP_NET.Config;
 /// </summary>
 public sealed class KiCadMcpConfig
 {
-    /// <summary>Full path to kicad.exe (the project manager). kicad-cli, pcbnew and nng.dll are looked up next to it.</summary>
+    /// <summary>Full path to kicad.exe (the project manager). kicad-cli, pcbnew and the NNG library are looked up next to it.</summary>
     [JsonPropertyName("kicadExe")]
     public string? KiCadExe { get; set; }
 
     /// <summary>Full path to kicad-cli. Null means "next to KiCadExe".</summary>
     [JsonPropertyName("kicadCli")]
     public string? KiCadCli { get; set; }
+
+    /// <summary>
+    /// Full path to the NNG library KiCad's API uses (nng.dll, libnng.dylib or libnng.so.1).
+    /// Null means: look next to KiCad, then in the system library folders.
+    /// </summary>
+    [JsonPropertyName("nngLibrary")]
+    public string? NngLibrary { get; set; }
 
     /// <summary>Folders searched (recursively) when a project is given by name instead of by path.</summary>
     public List<string> ProjectsFolders { get; set; } = [];

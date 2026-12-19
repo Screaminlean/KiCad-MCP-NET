@@ -200,12 +200,22 @@ public sealed class SetConfigToolTests : IDisposable
     private JsonNode SavedFile() => JsonNode.Parse(File.ReadAllText(_store.ConfigPath))!;
 
     [Fact]
-    public void TheExecutablePaths_CannotBeSetThroughTheTool()
+    public void TheExecutableAndLibraryPaths_CannotBeSetThroughTheTool()
     {
-        // The server runs these files, so only the user may change them, by editing config.json.
+        // The server runs or loads these files, so only the user may change them, by editing config.json.
         var parameters = typeof(SetupTools).GetMethod(nameof(SetupTools.SetConfig))!.GetParameters().Select(p => p.Name).ToArray();
         Assert.DoesNotContain(parameters, p => p!.Contains("exe", StringComparison.OrdinalIgnoreCase)
-                                                || p.Contains("cli", StringComparison.OrdinalIgnoreCase));
+                                                || p.Contains("cli", StringComparison.OrdinalIgnoreCase)
+                                                || p.Contains("nng", StringComparison.OrdinalIgnoreCase)
+                                                || p.Contains("lib", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task SetConfig_KeepsAnNngLibraryTheUserSet()
+    {
+        File.WriteAllText(_store.ConfigPath, """{ "nngLibrary": "/opt/nng/libnng.so.1" }""");
+        await Set(autoLaunch: false);
+        Assert.Equal("/opt/nng/libnng.so.1", (string?)SavedFile()["nngLibrary"]);
     }
 
     [Theory]

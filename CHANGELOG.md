@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `nngLibrary` setting in `config.json` for the NNG library the board tools load, for when it is not found
+  automatically. Like `kicadExe`, it can only be set by editing the file. ([#8](https://github.com/Screaminlean/KiCad-MCP-NET/issues/8))
+
+### Fixed
+
+- The board tools could not connect to KiCad on Linux, because the server looked only for `libnng.so` next to
+  `kicad`. Linux packages of KiCad use the system's `libnng.so.1` (for example in `/usr/lib/x86_64-linux-gnu`).
+  The server now also looks in the system library folders and, on macOS, in `KiCad.app/Contents/Frameworks`.
+  `kicad_get_config` shows the library found or every place it looked, and a missing library is reported with
+  that list instead of a .NET loader error. Tested with KiCad 10.0.9 on Ubuntu 24.04.
+  ([#8](https://github.com/Screaminlean/KiCad-MCP-NET/issues/8))
+
 ### Changed
 
 - CI runs the unit tests on Linux and macOS as well as Windows. The test for a locked `config.json` on save
