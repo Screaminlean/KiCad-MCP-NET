@@ -97,7 +97,7 @@ public sealed class CheckTools(ProjectLocator locator, KiCadCli cli)
 
     private async Task<JsonNode> RunReport(List<string> args, string input, string workDir, CancellationToken ct)
     {
-        var tmp = Path.Combine(Path.GetTempPath(), $"kicad-mcp-net-{Guid.NewGuid():N}.json");
+        var tmp = cli.TempPath($"kicad-mcp-net-{Guid.NewGuid():N}.json");
         try
         {
             args.AddRange(["--output", tmp, input]);

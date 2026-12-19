@@ -37,19 +37,16 @@ public sealed class KiCadLauncher(KiCadInstall install)
     /// </summary>
     public int Launch(string? file)
     {
-        string exe;
-        if (file is not null && file.EndsWith(".kicad_pcb", StringComparison.OrdinalIgnoreCase))
-            exe = install.PcbEditorExe;
-        else
-            exe = install.KiCadExe;
+        var command = install.Program(
+            file is not null && file.EndsWith(".kicad_pcb", StringComparison.OrdinalIgnoreCase) ? "pcbnew" : "kicad");
 
-        if (!File.Exists(exe)) throw new InvalidOperationException($"'{exe}' does not exist.");
-
-        var psi = new ProcessStartInfo(exe)
-        {
-            WorkingDirectory = file is not null ? Path.GetDirectoryName(file)! : install.BinDirectory,
-        };
-        if (file is not null) psi.ArgumentList.Add(file);
+        var psi = command.StartInfo(file is null ? [] : [file]);
+        psi.WorkingDirectory = file is not null
+            ? Path.GetDirectoryName(file)!
+            : install.Packaging == KiCadPackaging.Native
+                ? install.BinDirectory
+                : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var exe = command.ToString();
 
         if (OperatingSystem.IsWindows())
         {
@@ -85,6 +82,8 @@ public sealed class KiCadLauncher(KiCadInstall install)
         {
             var baseDir = Environment.GetEnvironmentVariable("KICAD_CONFIG_HOME") is { Length: > 0 } home
                 ? Path.GetFullPath(home)
+                : SandboxSettingsFolder() is { } sandboxed
+                    ? sandboxed
                 : OperatingSystem.IsWindows()
                     ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "kicad")
                     : OperatingSystem.IsMacOS()
@@ -141,6 +140,20 @@ public sealed class KiCadLauncher(KiCadInstall install)
         File.Copy(path, backup, overwrite: true);
         File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         return path;
+    }
+
+    /// <summary>A Flatpak or Snap KiCad keeps its settings in its own folder; null for a native install.</summary>
+    private string? SandboxSettingsFolder()
+    {
+        try
+        {
+            return KiCadPackages.SettingsFolder(install.Packaging,
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        }
+        catch (InvalidOperationException)
+        {
+            return null; // KiCad not found
+        }
     }
 
     private string? InstalledMajorMinor()

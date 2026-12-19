@@ -71,10 +71,10 @@ Do not submit machine-specific paths, real customer designs, credentials, licenc
 
 ## Testing on macOS and Linux
 
-The server has only been tested with KiCad on Windows. CI runs the unit tests on macOS and Linux too, but they
-do not use KiCad. The code has paths for finding and talking to KiCad on macOS and Linux, but nobody has tried
-them yet. If you use KiCad 10 on either, a test run is one of the most
-useful contributions you can make.
+The server has been tested with KiCad on Windows, and on Linux (Ubuntu 24.04, with KiCad's own package and
+with the Flatpak; see the README's Linux section). CI runs the unit tests on Windows, Linux and macOS, but
+they do not use KiCad. Nobody has tried it with KiCad on macOS yet, nor on other Linux setups. If you use
+KiCad 10 on one of those, a test run is one of the most useful contributions you can make.
 
 ### Build
 
@@ -107,7 +107,12 @@ Use a **copy** of a project, never the only copy of a real design. In order:
    `kicad_get_board_summary`, `kicad_list_footprints`, then `kicad_move_footprint` and `kicad_save_board`.
 
 Say how KiCad was installed: the official installer or app, a distribution package, Flatpak, Snap, or built from
-source. Flatpak and Snap keep KiCad in a sandbox, so finding it, its API socket and its settings may all differ.
+source. Flatpak and Snap keep KiCad in a sandbox: `kicad_get_config` shows under `resolved` which kind of
+install the server found (`kicadPackaging`) and the commands and paths it uses for it.
+
+To try the Flatpak and the package side by side, set `kicadExe` in `config.json` to
+`/var/lib/flatpak/exports/bin/org.kicad.KiCad` or `/usr/bin/kicad`. Keep the test project in your home folder,
+where the Flatpak can see it.
 
 ### Reporting
 

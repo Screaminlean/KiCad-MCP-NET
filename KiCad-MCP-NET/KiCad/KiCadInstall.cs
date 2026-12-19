@@ -28,24 +28,54 @@ public sealed class KiCadInstall(ConfigStore store)
 
     public string BinDirectory => Path.GetDirectoryName(KiCadExe)!;
 
-    public string KiCadCli
+    /// <summary>Native, Flatpak or Snap, judged from the path of the kicad launcher.</summary>
+    public KiCadPackaging Packaging => KiCadPackages.Classify(KiCadExe);
+
+    /// <summary>How to run kicad-cli: the configured kicadCli, the one next to kicad, or through Flatpak or Snap.</summary>
+    public KiCadCommand KiCadCli
     {
         get
         {
             var configured = store.Load().KiCadCli;
             if (!string.IsNullOrWhiteSpace(configured))
             {
-                if (File.Exists(configured)) return configured;
+                if (File.Exists(configured)) return KiCadCommand.Of(configured);
                 throw new InvalidOperationException($"The configured kicadCli '{configured}' does not exist.");
             }
+            if (Packaging != KiCadPackaging.Native) return Sandboxed("kicad-cli");
+
             var path = Path.Combine(BinDirectory, Exe("kicad-cli"));
-            if (File.Exists(path)) return path;
+            if (File.Exists(path)) return KiCadCommand.Of(path);
             throw new InvalidOperationException($"kicad-cli was not found next to {KiCadExe}. Set kicadCli to its path in {store.ConfigPath}.");
         }
     }
 
-    /// <summary>The standalone PCB editor (pcbnew), next to kicad.exe.</summary>
-    public string PcbEditorExe => Path.Combine(BinDirectory, Exe("pcbnew"));
+    /// <summary>How to run one of KiCad's GUI programs: kicad (the project manager) or pcbnew.</summary>
+    public KiCadCommand Program(string name)
+    {
+        if (Packaging != KiCadPackaging.Native) return Sandboxed(name);
+        var path = name == "kicad" ? KiCadExe : Path.Combine(BinDirectory, Exe(name));
+        if (File.Exists(path)) return KiCadCommand.Of(path);
+        throw new InvalidOperationException($"'{path}' does not exist.");
+    }
+
+    private KiCadCommand Sandboxed(string program)
+    {
+        var exe = KiCadExe;
+        var packaging = KiCadPackages.Classify(exe);
+        var command = KiCadPackages.Command(packaging, exe, program);
+        if (packaging == KiCadPackaging.Flatpak && FindOnPath("flatpak") is null)
+            throw new InvalidOperationException($"KiCad is a Flatpak install ({exe}), but the flatpak command was not found on PATH.");
+        if (packaging == KiCadPackaging.Snap && !File.Exists(command.FileName))
+            throw new InvalidOperationException($"KiCad is a Snap install, but {command.FileName} does not exist.");
+        return command;
+    }
+
+    private static string? FindOnPath(string name) =>
+        (Environment.GetEnvironmentVariable("PATH") ?? "")
+        .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+        .Select(dir => Path.Combine(dir.Trim(), Exe(name)))
+        .FirstOrDefault(File.Exists);
 
     /// <summary>The NNG library used for the IPC API, or null if it was not found.</summary>
     public string? NngLibrary => FindNngLibrary().Path;
@@ -96,11 +126,19 @@ public sealed class KiCadInstall(ConfigStore store)
             candidates.Add("/usr/local/bin/kicad");
         }
 
-        // Finally, anything on PATH.
+        // Anything on PATH, except the Snap, which comes last.
         foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator,
                      StringSplitOptions.RemoveEmptyEntries))
         {
+            if (!OperatingSystem.IsWindows() && dir.Trim().TrimEnd('/') == KiCadPackages.SnapBin) continue;
             candidates.Add(Path.Combine(dir.Trim(), Exe("kicad")));
+        }
+
+        // Then sandboxed installs: the Flatpak from Flathub, then the Snap (which still has KiCad 9).
+        if (OperatingSystem.IsLinux())
+        {
+            candidates.AddRange(KiCadPackages.FlatpakLaunchers(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+            candidates.Add(KiCadPackages.SnapLauncher);
         }
 
         return candidates.FirstOrDefault(File.Exists);

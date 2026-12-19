@@ -62,8 +62,11 @@ body:
       label: Operating system
       options:
         - Windows
+        - Linux (distribution package or KiCad's own)
+        - Linux (Flatpak)
+        - Linux (Snap)
+        - Linux (other, e.g. built from source)
         - macOS (untested)
-        - Linux (untested)
     validations:
       required: true
 

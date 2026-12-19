@@ -42,6 +42,23 @@ public static class NngLibrarySearch
         var dirs = new List<string>();
         var bin = kicadExe is null ? null : Parent(kicadExe, platform);
 
+        // A Flatpak or Snap KiCad brings its own library, inside the app's files.
+        if (platform == KiCadPlatform.Linux && kicadExe is not null)
+        {
+            switch (KiCadPackages.Classify(kicadExe))
+            {
+                case KiCadPackaging.Flatpak:
+                    dirs.Add(KiCadPackages.FlatpakFiles(kicadExe) + "/lib");
+                    bin = null; // the launcher's folder holds only launchers
+                    break;
+                case KiCadPackaging.Snap:
+                    if (MultiarchTriplet(architecture) is { } snapTriplet) dirs.Add(KiCadPackages.SnapFiles + "/usr/lib/" + snapTriplet);
+                    dirs.Add(KiCadPackages.SnapFiles + "/usr/lib");
+                    bin = null;
+                    break;
+            }
+        }
+
         if (bin is not null)
         {
             dirs.Add(bin);
@@ -108,7 +125,12 @@ public static class NngLibrarySearch
             var nextToKiCad = bin is not null && Parent(path, platform) is { } dir
                               && string.Equals(dir, bin, platform == KiCadPlatform.Windows
                                   ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-            return new NngLookup(path, nextToKiCad ? "next to KiCad" : "system", candidates);
+            var source = nextToKiCad ? "next to KiCad"
+                : platform == KiCadPlatform.Linux && KiCadPackages.Classify(kicadExe) is var kind && kind != KiCadPackaging.Native
+                  && path.StartsWith(kind == KiCadPackaging.Flatpak ? KiCadPackages.FlatpakFiles(kicadExe!)! : KiCadPackages.SnapFiles, StringComparison.Ordinal)
+                    ? "inside the " + kind
+                    : "system";
+            return new NngLookup(path, source, candidates);
         }
         return new NngLookup(null, null, candidates);
     }

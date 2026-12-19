@@ -52,7 +52,7 @@ public sealed class FabricationTools(ProjectLocator locator, KiCadCli cli, Confi
 
             // Gerbers and drill files go to a fresh staging folder first, so the zip never picks up
             // stale files from an earlier export (e.g. a layer that has since been removed).
-            var stage = Path.Combine(Path.GetTempPath(), $"kicad-mcp-net-{Guid.NewGuid():N}");
+            var stage = cli.TempPath($"kicad-mcp-net-{Guid.NewGuid():N}");
             Directory.CreateDirectory(stage);
             try
             {

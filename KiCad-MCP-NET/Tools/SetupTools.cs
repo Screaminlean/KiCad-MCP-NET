@@ -36,7 +36,8 @@ public sealed class SetupTools(
             resolved = new
             {
                 kicadExe = Try(() => install.KiCadExe),
-                kicadCli = Try(() => install.KiCadCli),
+                kicadPackaging = Try(() => install.Packaging.ToString()),
+                kicadCli = Try(() => install.KiCadCli.ToString()),
                 nngLibrary = nng.Path is not null
                     ? (object)new { path = nng.Path, foundBy = nng.Source }
                     : new { path = (string?)null, error = nng.Error ?? "Not found.", searched = nng.Searched },
@@ -48,7 +49,7 @@ public sealed class SetupTools(
                 apiServerEnabledInSettings = launcher.IsApiServerEnabled(),
                 kicadSettingsFile = launcher.CommonSettingsPath,
                 apiReachable,
-                apiSocketsFound = KiCadApiClient.DiscoverSockets(),
+                apiSocketsFound = session.Api.DiscoverSockets(),
             },
         };
     });
