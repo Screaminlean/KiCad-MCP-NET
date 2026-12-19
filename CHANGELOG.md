@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A tool call no longer fails when it reads or saves `config.json` while an editor is saving the file. The
+  server waits briefly (up to about 0.75 s) for a locked, briefly missing or half-written file. It reads
+  the file without blocking other programs. If the file stays locked, the error names it, and no temporary
+  file is left behind. ([#1](https://github.com/Screaminlean/KiCad-MCP-NET/issues/1))
+
 ## [1.0.0] - 2026-12-19
 
 First version: an MCP server for KiCad 10.

@@ -79,6 +79,85 @@ public sealed class ConfigStoreTests : IDisposable
         Assert.Equal("out", store.Load().FabOutputFolder);
         Assert.Equal(new[] { "config.json" }, Directory.GetFiles(store.ConfigDirectory).Select(f => Path.GetFileName(f)).ToArray());
     }
+
+    // An editor saving config.json at the same moment as a tool call: the server waits briefly for it.
+
+    [Fact]
+    public async Task Load_WaitsForAFileThatIsBrieflyLocked()
+    {
+        var store = Store(_temp.Dir("home"), """{ "launchTimeoutSeconds": 42 }""");
+        var held = LockFor(store.ConfigPath, TimeSpan.FromMilliseconds(150));
+
+        Assert.Equal(42, store.Load().LaunchTimeoutSeconds);
+        await held;
+    }
+
+    [Fact]
+    public async Task Load_WaitsForAFileThatIsHalfWritten()
+    {
+        var store = Store(_temp.Dir("home"), """{ "launchTimeoutSeconds": 4""");
+        var finished = Task.Run(async () =>
+        {
+            await Task.Delay(150);
+            File.WriteAllText(store.ConfigPath, """{ "launchTimeoutSeconds": 42 }""");
+        });
+
+        Assert.Equal(42, store.Load().LaunchTimeoutSeconds);
+        await finished;
+    }
+
+    [Fact]
+    public void Load_ReportsAFileThatStaysLocked()
+    {
+        var store = Store(_temp.Dir("home"), "{}");
+        using (new FileStream(store.ConfigPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var ex = Assert.Throws<InvalidOperationException>(() => store.Load());
+            Assert.Contains(store.ConfigPath, ex.Message);
+        }
+    }
+
+    [Fact]
+    public async Task Save_WaitsForAFileThatIsBrieflyLocked()
+    {
+        var store = Store(_temp.Dir("home"), "{}");
+        var config = store.Load();
+        config.FabOutputFolder = "out";
+        var held = LockFor(store.ConfigPath, TimeSpan.FromMilliseconds(150));
+
+        store.Save(config);
+        await held;
+
+        Assert.Equal("out", store.Load().FabOutputFolder);
+    }
+
+    [Fact]
+    public void Save_ReportsAFileThatStaysLocked_AndLeavesNoTemporaryFile()
+    {
+        var store = Store(_temp.Dir("home"), "{}");
+        var config = store.Load();
+        config.FabOutputFolder = "out";
+
+        using (new FileStream(store.ConfigPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var ex = Assert.Throws<InvalidOperationException>(() => store.Save(config));
+            Assert.Contains("another program has it open", ex.Message);
+        }
+
+        Assert.Equal("fab", store.Load().FabOutputFolder);
+        Assert.Equal(new[] { "config.json" }, Directory.GetFiles(store.ConfigDirectory).Select(f => Path.GetFileName(f)).ToArray());
+    }
+
+    /// <summary>Opens the file with no sharing now, and closes it after <paramref name="duration"/>.</summary>
+    private static Task LockFor(string path, TimeSpan duration)
+    {
+        var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        return Task.Run(async () =>
+        {
+            await Task.Delay(duration);
+            await stream.DisposeAsync();
+        });
+    }
 }
 
 [Collection(ConfigEnvironment.Name)]

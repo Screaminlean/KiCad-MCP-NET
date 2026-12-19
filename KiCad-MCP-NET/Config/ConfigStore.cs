@@ -45,8 +45,11 @@ public sealed class ConfigStore
 
             try
             {
-                var config = JsonSerializer.Deserialize<KiCadMcpConfig>(File.ReadAllText(ConfigPath), JsonOptions)
-                             ?? new KiCadMcpConfig();
+                // An editor may be saving the file at this moment: it can be locked, briefly missing, or
+                // half written. Try again a few times before reporting it.
+                var config = WithRetry(() =>
+                    JsonSerializer.Deserialize<KiCadMcpConfig>(ReadShared(ConfigPath), JsonOptions)
+                    ?? new KiCadMcpConfig(), retryInvalidJson: true);
                 config.ProjectsFolders ??= [];
                 config.SourcePath = ConfigPath;
                 return config;
@@ -54,6 +57,10 @@ public sealed class ConfigStore
             catch (JsonException ex)
             {
                 throw new InvalidOperationException($"Config file {ConfigPath} is not valid JSON: {ex.Message}", ex);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new InvalidOperationException($"Could not read config file {ConfigPath}: {ex.Message}", ex);
             }
         }
     }
@@ -68,8 +75,51 @@ public sealed class ConfigStore
         Directory.CreateDirectory(ConfigDirectory);
         var tmp = ConfigPath + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(config, JsonOptions));
-        File.Move(tmp, ConfigPath, overwrite: true);
+        try
+        {
+            // Replacing the file fails while another program has it open without delete sharing.
+            WithRetry(() => { File.Move(tmp, ConfigPath, overwrite: true); return true; });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            try { File.Delete(tmp); } catch (IOException) { }
+            throw new InvalidOperationException(
+                $"Could not save config file {ConfigPath}, because another program has it open: {ex.Message}", ex);
+        }
         config.SourcePath = ConfigPath;
+    }
+
+    /// <summary>Delays between attempts; one more attempt follows the last delay.</summary>
+    private static readonly int[] RetryDelaysMs = [50, 100, 200, 400];
+
+    /// <summary>
+    /// Runs <paramref name="action"/>, trying again after a short delay if the file is in use
+    /// (or, with <paramref name="retryInvalidJson"/>, does not parse yet).
+    /// </summary>
+    private static T WithRetry<T>(Func<T> action, bool retryInvalidJson = false)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return action();
+            }
+            catch (Exception ex) when (attempt < RetryDelaysMs.Length &&
+                                       (ex is IOException or UnauthorizedAccessException ||
+                                        (retryInvalidJson && ex is JsonException)))
+            {
+                Thread.Sleep(RetryDelaysMs[attempt]);
+            }
+        }
+    }
+
+    /// <summary>Reads the file without blocking an editor that has it open, or that replaces it.</summary>
+    private static string ReadShared(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     private static KiCadMcpConfig CreateDefault()
