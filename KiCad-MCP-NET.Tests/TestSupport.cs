@@ -72,3 +72,25 @@ public sealed class ConfigEnvironment
     /// <summary>JSON string literal for a path, for building config files.</summary>
     public static string Json(string value) => System.Text.Json.JsonSerializer.Serialize(value);
 }
+
+/// <summary>
+/// A test that only applies on Windows. It is reported as skipped elsewhere, with <paramref name="reason"/>.
+/// </summary>
+public sealed class WindowsFactAttribute : FactAttribute
+{
+    public WindowsFactAttribute(string reason)
+    {
+        if (!OperatingSystem.IsWindows()) Skip = "Windows only: " + reason;
+    }
+}
+
+/// <summary>
+/// A test that only applies on Linux and macOS. It is reported as skipped on Windows, with <paramref name="reason"/>.
+/// </summary>
+public sealed class UnixFactAttribute : FactAttribute
+{
+    public UnixFactAttribute(string reason)
+    {
+        if (OperatingSystem.IsWindows()) Skip = "Linux and macOS only: " + reason;
+    }
+}

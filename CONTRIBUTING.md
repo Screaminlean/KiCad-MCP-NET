@@ -47,13 +47,14 @@ To keep test runs away from your own settings, point the server and KiCad at sep
 
 ### Unit tests
 
-`KiCad-MCP-NET.Tests` holds unit tests that need no KiCad installation. They cover the footprint transform, the S-expression parser, the schematic field editor, the netlist parser, project lookup and the configuration. CI runs them on every push and pull request.
+`KiCad-MCP-NET.Tests` holds unit tests that need no KiCad installation. They cover the footprint transform, the S-expression parser, the schematic field editor, the netlist parser and cache, jobsets, project lookup and the configuration. CI runs them on Windows, Linux and macOS for every push and pull request.
 
 ```powershell
 dotnet test KiCad-MCP-NET.slnx
 ```
 
 - Add or update tests for any change to these areas. A change to code that writes KiCad files should come with a test that the rest of the file is left exactly as it was.
+- Tests must pass on all three platforms. For behaviour that really differs by platform, such as file locking, use `[WindowsFact("reason")]` or `[UnixFact("reason")]` from `TestSupport.cs`, which skip the test elsewhere and report why.
 - Test files go in `KiCad-MCP-NET.Tests/Fixtures/`. Write them for the tests, keep them small, and check that KiCad opens them (for example with `kicad-cli`). Do not copy KiCad's demo projects or other people's designs into the repository.
 
 ### Testing with KiCad
@@ -70,8 +71,9 @@ Do not submit machine-specific paths, real customer designs, credentials, licenc
 
 ## Testing on macOS and Linux
 
-The server has only been built and tested on Windows, and CI runs only on Windows. The code has paths for
-macOS and Linux, but nobody has tried them yet. If you use KiCad 10 on either, a test run is one of the most
+The server has only been tested with KiCad on Windows. CI runs the unit tests on macOS and Linux too, but they
+do not use KiCad. The code has paths for finding and talking to KiCad on macOS and Linux, but nobody has tried
+them yet. If you use KiCad 10 on either, a test run is one of the most
 useful contributions you can make.
 
 ### Build
