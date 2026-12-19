@@ -193,6 +193,53 @@ public sealed class SchematicFieldEditorTests : IDisposable
         Assert.Equal(before, File.ReadAllBytes(_root)); // nothing written, even to unlocked files
     }
 
+    // ---- Schematics with CRLF line endings ----
+    // KiCad writes LF, but Git's autocrlf setting checks the files out with CRLF on Windows. KiCad reads
+    // either, and an edit must keep the file's own line ending instead of mixing in LF-only lines.
+
+    private void ConvertFixtureToCrlf()
+    {
+        foreach (var file in new[] { _root, _sub })
+            File.WriteAllText(file, File.ReadAllText(file).Replace("\n", "\r\n"));
+    }
+
+    private static void AssertOnlyCrlf(string file)
+    {
+        var text = File.ReadAllText(file);
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '\n') Assert.True(i > 0 && text[i - 1] == '\r', $"LF without CR at offset {i} in {Path.GetFileName(file)}");
+            if (text[i] == '\r') Assert.True(i + 1 < text.Length && text[i + 1] == '\n', $"CR without LF at offset {i} in {Path.GetFileName(file)}");
+        }
+    }
+
+    [Theory]
+    [InlineData("R1", false)] // hidden template, new field hidden
+    [InlineData("R1", true)]  // hidden template, its (hide yes) line removed
+    [InlineData("C1", false)] // visible template, (hide yes) line added
+    public void AddingAField_ToACrlfSchematic_KeepsCrlfLineEndings(string reference, bool visible)
+    {
+        ConvertFixtureToCrlf();
+
+        Set([reference], "MPN", "X", visible: visible);
+
+        AssertOnlyCrlf(_root);
+        var mpn = Property(Symbol(_root, reference), "MPN")!;
+        Assert.Equal("X", mpn.Arg(2));
+        Assert.Equal(!visible, mpn.Child("hide") is not null);
+    }
+
+    [Fact]
+    public void ChangingAValue_InACrlfSchematic_ReplacesOnlyThatString()
+    {
+        ConvertFixtureToCrlf();
+        var before = File.ReadAllText(_sub);
+
+        Set(["R201"], "Value", "1k");
+
+        Assert.Equal(before.Replace("\"4k7\"", "\"1k\""), File.ReadAllText(_sub));
+    }
+
     [Fact]
     public void NoTemporaryFilesAreLeftBehind()
     {

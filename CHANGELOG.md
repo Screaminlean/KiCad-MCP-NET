@@ -33,7 +33,8 @@ First version: an MCP server for KiCad 10.
 - **Schematic tools:**
   - `kicad_list_components` and `kicad_get_connectivity` read KiCad's own netlist export.
   - `kicad_set_symbol_field` sets or adds symbol fields by editing only the affected lines of the
-    `.kicad_sch` files. It has a dry-run option and refuses while the schematic is open in KiCad.
+    `.kicad_sch` files, keeping the file's line endings (LF as KiCad writes them, or CRLF after a Git
+    checkout on Windows). It has a dry-run option and refuses while the schematic is open in KiCad.
 - **Live board tools** through KiCad's IPC API (protobuf over NNG): `kicad_get_board_summary`,
   `kicad_list_footprints`, `kicad_move_footprint` and `kicad_save_board`. `kicad_move_footprint` moves
   and rotates the footprint's pads, graphics, texts and zones with it, as one undo step.

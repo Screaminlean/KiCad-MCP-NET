@@ -49,6 +49,8 @@ public static class SchematicFieldEditor
             var text = File.ReadAllText(file);
             var root = SNode.Parse(text);
             var edits = new TextEdits(text);
+            // KiCad writes LF, but a checkout with Git's autocrlf turns it into CRLF: match the file.
+            var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
 
             // Placed symbols are direct children of (kicad_sch ...); (lib_symbols ...) holds the library copies.
             foreach (var symbol in root.Children("symbol"))
@@ -79,8 +81,8 @@ public static class SchematicFieldEditor
                         ?? throw new InvalidOperationException($"{match} in {Path.GetFileName(file)} has no properties to copy the layout from.");
                     var after = props.Last();
                     var indent = LineIndent(text, after.Start);
-                    var block = BuildProperty(text, template, field, value, visible);
-                    edits.Insert(after.End, "\n" + indent + block);
+                    var block = BuildProperty(text, template, field, value, visible, newline);
+                    edits.Insert(after.End, newline + indent + block);
                     changes.Add(new FieldChange(Rel(project, file), match, unit, field, null, value, true, sharedWith));
                 }
             }
@@ -120,7 +122,7 @@ public static class SchematicFieldEditor
     }
 
     /// <summary>Copies an existing property block, swapping in the new name and value.</summary>
-    private static string BuildProperty(string text, SNode template, string field, string value, bool visible)
+    private static string BuildProperty(string text, SNode template, string field, string value, bool visible, string newline)
     {
         var edits = new TextEdits(text);
         edits.Replace(template.Items[1].Start, template.Items[1].End, SNode.Quote(field));
@@ -129,8 +131,9 @@ public static class SchematicFieldEditor
         var hide = template.Child("hide");
         if (visible && hide is not null)
         {
-            // Remove the whole "(hide yes)" line.
+            // Remove the whole "(hide yes)" line, including a CRLF's '\r'.
             var lineStart = text.LastIndexOf('\n', hide.Start - 1);
+            if (lineStart > 0 && text[lineStart - 1] == '\r') lineStart--;
             edits.Replace(lineStart, hide.End, "");
         }
 
@@ -147,7 +150,7 @@ public static class SchematicFieldEditor
                         + SNode.Quote(value).Length - (template.Items[2].End - template.Items[2].Start);
             var insertAt = atEnd.End - template.Start + shift;
             var indent = LineIndent(text, atEnd.Start);
-            block = block.Insert(insertAt, "\n" + indent + "(hide yes)");
+            block = block.Insert(insertAt, newline + indent + "(hide yes)");
         }
         return block;
     }

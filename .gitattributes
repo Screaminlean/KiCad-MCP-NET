@@ -1,0 +1,8 @@
+# Normalise line endings in the repository; check out text files with the platform's line ending.
+* text=auto
+
+# KiCad writes its files with LF. Keep the test files exactly as KiCad would write them, on every platform,
+# because the tests check the edited files byte for byte. (CRLF handling is tested separately, on copies.)
+KiCad-MCP-NET.Tests/Fixtures/** text eol=lf
+
+*.ico binary
