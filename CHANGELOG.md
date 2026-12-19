@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `kicad_list_jobsets` lists a project's jobsets without running them: each output's id, type (folder or
+  zip archive), description and resolved path, and the jobs it receives.
+  ([#3](https://github.com/Screaminlean/KiCad-MCP-NET/issues/3))
+
 ### Fixed
 
 - A tool call no longer fails when it reads or saves `config.json` while an editor is saving the file. The
@@ -23,6 +29,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The netlist cache checks only the design's own sheet files, instead of searching the whole project folder
   on every call. Calls for a project that is not cached yet share one `kicad-cli` export, and the cache
   keeps the 8 most recently used projects. ([#2](https://github.com/Screaminlean/KiCad-MCP-NET/issues/2))
+- `kicad_run_jobset` returns each output's folder or archive and the files written there, and finds
+  jobsets in subfolders of the project (a file name alone is enough). An unknown `output` is reported with
+  the jobset's outputs before `kicad-cli` runs; `kicad-cli` itself fails without a message. The log leaves
+  out colour codes and the per-file lines that name KiCad's temporary folders.
+  ([#3](https://github.com/Screaminlean/KiCad-MCP-NET/issues/3))
+- `kicad_list_projects` also lists jobsets in subfolders, with their path relative to the project folder.
+  ([#3](https://github.com/Screaminlean/KiCad-MCP-NET/issues/3))
 
 ## [1.0.0] - 2026-12-19
 

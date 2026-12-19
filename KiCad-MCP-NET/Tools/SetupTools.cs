@@ -111,7 +111,7 @@ public sealed class SetupTools(
                     projectFile = p.ProjectFile,
                     hasBoard = p.HasBoard,
                     hasSchematic = p.HasSchematic,
-                    jobsets = Directory.GetFiles(p.Directory, "*.kicad_jobset").Select(Path.GetFileName).ToArray(),
+                    jobsets = Jobsets.Find(p).Select(f => Jobsets.Name(p, f)).ToArray(),
                     variants = p.Variants(),
                     modified = new[] { p.ProjectFile, p.BoardFile, p.SchematicFile }
                         .Where(File.Exists).Select(File.GetLastWriteTime).Max(),
