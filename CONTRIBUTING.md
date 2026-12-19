@@ -2,6 +2,10 @@
 
 Thanks for your interest in improving KiCad-MCP-NET.
 
+## Issues
+
+Report bugs and suggest features with the forms under the repository's **Issues** tab. For a larger change, open an issue before starting work, so the approach can be agreed first. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
 ## Before you start
 
 - Install KiCad 10 (10.0.7 or newer) and the .NET 11 SDK.

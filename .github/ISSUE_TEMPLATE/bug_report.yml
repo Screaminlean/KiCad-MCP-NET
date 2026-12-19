@@ -1,0 +1,95 @@
+name: Bug report
+description: Something in KiCad-MCP-NET does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please do not post security problems here: use the private advisory linked on the previous page.
+        Before posting, remove personal paths, project names and anything else you would not want public from logs and config files.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What went wrong, and what you expected instead.
+      placeholder: |
+        kicad_run_drc returned "..." on a board where KiCad's own DRC finds no errors.
+        I expected ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The prompt or tool call, and what state KiCad was in (closed, project manager open, PCB editor open, schematic open).
+      placeholder: |
+        1. Open my_board in KiCad's PCB editor.
+        2. Ask the assistant: "Move J1 2 mm to the left."
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      description: The tool involved, if you know it.
+      placeholder: kicad_move_footprint
+
+  - type: input
+    id: server-version
+    attributes:
+      label: KiCad-MCP-NET version
+      description: The release you downloaded, or the commit you built from.
+      placeholder: 1.0.0
+    validations:
+      required: true
+
+  - type: input
+    id: kicad-version
+    attributes:
+      label: KiCad version
+      description: From KiCad's Help > About, or `kicad_get_config`.
+      placeholder: 10.0.9
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS (untested)
+        - Linux (untested)
+    validations:
+      required: true
+
+  - type: input
+    id: client
+    attributes:
+      label: MCP client
+      placeholder: Claude Code 2.x, Claude Desktop, ...
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Tool result and logs
+      description: The tool's result or error, and the server's stderr log if your client shows it.
+      render: text
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: The output of `kicad_get_config`, or your `config.json`, with personal paths removed.
+      render: json
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Example project
+      description: |
+        If the problem depends on the design, a small project that shows it helps most. Attach a zip of a test project made for the report, not a real or confidential design.
