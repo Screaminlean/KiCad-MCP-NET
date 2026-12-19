@@ -129,7 +129,8 @@ These tools use `kicad-cli` and work on the **saved** files, with or without KiC
 | `kicad_run_drc` | Runs a design rules check, with schematic parity by default. Returns counts by severity and type, plus the violations (errors first) with their positions. |
 | `kicad_run_erc` | Runs an electrical rules check on all sheets, returned the same way. |
 | `kicad_export_fab_outputs` | Writes Gerbers and Excellon drill files, plus a zip ready to upload. Can also write a pick-and-place CSV, a grouped BOM CSV, a STEP model and a schematic PDF, and supports KiCad 10 design variants. An unknown variant or layer name is an error, and other kicad-cli warnings are returned with the result. |
-| `kicad_run_jobset` | Runs a `.kicad_jobset` saved in the project. If it fails, the result lists the jobset's outputs. |
+| `kicad_list_jobsets` | Lists the project's jobsets, in its folder and subfolders, without running them: each output (folder or zip archive), where its files go, and the jobs it receives. |
+| `kicad_run_jobset` | Runs a `.kicad_jobset` saved in the project, or only one of its outputs (by id or saved description). Returns each output's folder or archive and the files written there. An unknown output is reported before anything runs. |
 
 By default, Gerber layers and options come from the board's own Plot dialog settings. Pass `layers` to
 override them.

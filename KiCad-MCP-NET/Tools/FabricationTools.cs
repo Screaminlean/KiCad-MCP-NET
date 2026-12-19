@@ -147,54 +147,105 @@ public sealed class FabricationTools(ProjectLocator locator, KiCadCli cli, Confi
             };
         });
 
+    [McpServerTool(Name = "kicad_list_jobsets")]
+    [Description("Lists a project's KiCad jobsets (.kicad_jobset), in its folder and subfolders, without running " +
+                 "them. For each jobset: its outputs (id, folder or zip archive, description, where the files go) " +
+                 "and the jobs (exports and checks) each output receives. Use it to pick the output to pass to " +
+                 "kicad_run_jobset.")]
+    public Task<string> ListJobsets(
+        [Description("Project name, folder, or .kicad_pro path.")] string project,
+        CancellationToken ct = default)
+        => ToolJson.Run(() =>
+        {
+            var p = locator.Resolve(project);
+            var jobsets = Jobsets.Find(p).Select(file =>
+            {
+                try
+                {
+                    var js = Jobsets.Read(file, p);
+                    return (object)new
+                    {
+                        jobset = Jobsets.Name(p, file),
+                        jobs = js.Jobs.Count,
+                        outputs = js.Outputs.Select(o => new
+                        {
+                            id = o.Id,
+                            type = o.Type,
+                            description = o.Description,
+                            path = o.ResolvedPath ?? o.OutputPath,
+                            pathAsSaved = o.ResolvedPath is null ? null : o.OutputPath,
+                            jobs = o.Jobs.Select(j => new { id = j.Id, type = j.Type, description = j.Description }),
+                        }),
+                    };
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+                {
+                    return new { jobset = Jobsets.Name(p, file), error = ex.Message };
+                }
+            }).ToList();
+
+            return Task.FromResult<object>(new
+            {
+                project = p.Name,
+                jobsets,
+                note = jobsets.Count == 0 ? "No jobsets. Create one in KiCad (File > Jobsets) and save it in the project folder." : null,
+            });
+        });
+
     [McpServerTool(Name = "kicad_run_jobset")]
     [Description("Runs a KiCad jobset (.kicad_jobset): the output recipes saved in the project from KiCad's " +
-                 "Jobsets window, e.g. a team's standard fabrication package.")]
+                 "Jobsets window, e.g. a team's standard fabrication package. Returns each output's folder or " +
+                 "zip archive and the files written there. kicad_list_jobsets shows the outputs.")]
     public Task<string> RunJobset(
         [Description("Project name, folder, or .kicad_pro path.")] string project,
-        [Description("Jobset file name or path. Optional when the project has exactly one.")] string? jobset = null,
-        [Description("Only run this output of the jobset (its id or name). Default: all outputs.")] string? output = null,
+        [Description("Jobset file name or path, relative to the project folder; a jobset in a subfolder can be " +
+                     "given by file name alone. Optional when the project has exactly one.")] string? jobset = null,
+        [Description("Only run this output of the jobset: its id, or its description as saved in the jobset. " +
+                     "Default: all outputs.")] string? output = null,
         [Description("Stop at the first failing job.")] bool stopOnError = true,
         CancellationToken ct = default)
         => ToolJson.Run(async () =>
         {
             var p = locator.Resolve(project);
-            var available = Directory.GetFiles(p.Directory, "*.kicad_jobset");
-
-            string file;
-            if (jobset is null)
-            {
-                file = available.Length switch
-                {
-                    1 => available[0],
-                    0 => throw new InvalidOperationException($"Project '{p.Name}' has no .kicad_jobset file. Create one in KiCad (File > Jobsets)."),
-                    _ => throw new InvalidOperationException("Several jobsets exist; pass one of: " +
-                                                             string.Join(", ", available.Select(Path.GetFileName))),
-                };
-            }
-            else
-            {
-                file = Path.IsPathRooted(jobset) ? jobset : Path.Combine(p.Directory, jobset);
-                if (!file.EndsWith(".kicad_jobset", StringComparison.OrdinalIgnoreCase) && !File.Exists(file)) file += ".kicad_jobset";
-                if (!File.Exists(file)) throw new InvalidOperationException($"Jobset '{file}' does not exist.");
-            }
+            var file = Jobsets.Choose(p, jobset);
+            var js = Jobsets.Read(file, p);
+            var selected = Jobsets.Select(js, output);
 
             var args = new List<string> { "jobset", "run", "--file", file };
             if (stopOnError) args.Add("--stop-on-error");
-            if (output is not null) args.AddRange(["--output", output]);
+            if (output is not null) args.AddRange(["--output", selected[0].Id]);
             args.Add(p.ProjectFile);
 
+            // Two seconds of slack for file systems that store write times coarsely.
+            var started = DateTime.UtcNow.AddSeconds(-2);
             var result = await cli.RunAsync(args, p.Directory, TimeSpan.FromMinutes(30), ct);
+
             return new
             {
-                jobset = file,
+                jobset = Jobsets.Name(p, file),
                 succeeded = result.ExitCode == 0,
                 exitCode = result.ExitCode,
-                log = Tail(result.Output, 8000),
-                // kicad-cli fails silently for an unknown output; show what the jobset has.
-                availableOutputs = result.ExitCode != 0 ? JobsetOutputs(file) : null,
+                outputs = selected.Select(o =>
+                {
+                    var files = Jobsets.FilesWrittenSince(o, started);
+                    return new
+                    {
+                        id = o.Id,
+                        type = o.Type,
+                        description = o.Description,
+                        path = o.ResolvedPath ?? o.OutputPath,
+                        filesWritten = files.Count,
+                        files = files.Take(MaxListedFiles).Select(f => o.Type == "folder" ? Path.GetRelativePath(o.ResolvedPath!, f) : f),
+                        note = o.ResolvedPath is null
+                            ? "The path uses a variable the server cannot resolve, so the files written are not listed."
+                            : files.Count > MaxListedFiles ? $"Only the first {MaxListedFiles} files are listed." : null,
+                    };
+                }),
+                log = Tail(Jobsets.CleanLog(result.Output), 8000),
             };
         });
+
+    private const int MaxListedFiles = 200;
 
     private string ResolveOutput(KiCadProject p, string? outputFolder)
     {
@@ -214,22 +265,6 @@ public sealed class FabricationTools(ProjectLocator locator, KiCadCli cli, Confi
                 ". Use KiCad's layer names, e.g. F.Cu, In1.Cu, B.Cu, F.Mask, B.Mask, F.Silkscreen, B.Silkscreen, F.Paste, Edge.Cuts.");
         warnings.AddRange(notices.Where(n => !warnings.Contains(n)));
         return result.CommandLine;
-    }
-
-    /// <summary>The outputs (destinations) a jobset defines: id, type and description.</summary>
-    private static object? JobsetOutputs(string file)
-    {
-        try
-        {
-            var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file));
-            return (root?["outputs"]?.AsArray() ?? [])
-                .Select(o => new { id = (string?)o?["id"], type = (string?)o?["type"], description = (string?)o?["description"] })
-                .ToList();
-        }
-        catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or InvalidOperationException)
-        {
-            return null;
-        }
     }
 
     private static string Output(List<string> produced, string dir, string name)
