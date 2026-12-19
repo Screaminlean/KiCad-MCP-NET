@@ -198,6 +198,26 @@ Coordinates are in mm, in KiCad's coordinate system, where y grows downward.
 
   Rectangles turned to such an angle become polygons, as they do in KiCad.
 - **Only Windows has been tested.** The code has paths for macOS and Linux, but they have not been tried.
+  See [Help wanted: macOS and Linux](#help-wanted-macos-and-linux).
+
+## Help wanted: macOS and Linux
+
+KiCad-MCP-NET has only been built and tested on Windows. If you use KiCad 10 on **macOS** or **Linux**,
+please help by building it, trying it on a copy of one of your projects, and reporting what works and what
+does not. Even a report that everything works is useful.
+
+The most likely problems are in finding KiCad and in connecting to its API:
+
+- **The NNG library.** The live board tools load KiCad's own NNG library, and the server looks for it next to
+  the `kicad` program. On Linux it is more likely a system library (for example
+  `/usr/lib/x86_64-linux-gnu/libnng.so.1`), and on macOS it may be in `KiCad.app/Contents/Frameworks`.
+- **Finding KiCad.** The server looks in `/Applications/KiCad/KiCad.app` on macOS, in `/usr/bin` and
+  `/usr/local/bin` on Linux, and on `PATH`. Flatpak and Snap installs are not handled yet.
+- **The API socket** (`/tmp/kicad/api.sock`), starting KiCad, and the location of KiCad's settings
+  (`kicad_common.json`).
+
+[CONTRIBUTING.md](CONTRIBUTING.md#testing-on-macos-and-linux) explains how to build, what to try and how
+to report it. Report results with the **Bug report** form under Issues, or send a pull request with a fix.
 
 ## How it works
 

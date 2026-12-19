@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
 ### Added
 
 - `kicad_list_jobsets` lists a project's jobsets without running them: each output's id, type (folder or
@@ -36,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ([#3](https://github.com/Screaminlean/KiCad-MCP-NET/issues/3))
 - `kicad_list_projects` also lists jobsets in subfolders, with their path relative to the project folder.
   ([#3](https://github.com/Screaminlean/KiCad-MCP-NET/issues/3))
+- README and CONTRIBUTING ask for help building and testing on macOS and Linux, and list what to try.
 
 ## [1.0.0] - 2026-12-19
 

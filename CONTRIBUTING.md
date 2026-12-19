@@ -9,7 +9,7 @@ Report bugs and suggest features with the forms under the repository's **Issues*
 ## Before you start
 
 - Install KiCad 10 (10.0.7 or newer) and the .NET 11 SDK.
-- Windows is the tested platform. The code has paths for macOS and Linux that have not been tried yet; reports and fixes for them are welcome.
+- Windows is the only tested platform. **Help is wanted to build and test on macOS and Linux**: see [Testing on macOS and Linux](#testing-on-macos-and-linux).
 - Do not commit `bin/`, `obj/`, `.vs/`, publish output, or local Visual Studio settings.
 
 ## Development
@@ -67,6 +67,52 @@ The API and `kicad-cli` paths need a real KiCad 10 installation and are tested b
 - Verify the published single-file executable with `dotnet publish KiCad-MCP-NET/KiCad-MCP-NET.csproj -c Release -r win-x64`.
 
 Do not submit machine-specific paths, real customer designs, credentials, licence data, or personal information.
+
+## Testing on macOS and Linux
+
+The server has only been built and tested on Windows, and CI runs only on Windows. The code has paths for
+macOS and Linux, but nobody has tried them yet. If you use KiCad 10 on either, a test run is one of the most
+useful contributions you can make.
+
+### Build
+
+Install the .NET 11 SDK and KiCad 10 (10.0.7 or newer), then run:
+
+```bash
+dotnet test KiCad-MCP-NET.slnx
+dotnet publish KiCad-MCP-NET -c Release -r <rid> -o publish
+```
+
+Use the runtime identifier for your machine: `linux-x64`, `linux-arm64`, `osx-arm64` (Apple silicon) or
+`osx-x64` (Intel). The result is `publish/KiCad-MCP-NET`, which you can add to an MCP client as shown in
+the README.
+
+### What to try
+
+Use a **copy** of a project, never the only copy of a real design. In order:
+
+1. **Unit tests:** whether `dotnet test` passes. They need no KiCad, so a failure here is a portability problem
+   in the code itself.
+2. **`kicad_get_config`:** whether it finds KiCad, `kicad-cli` and KiCad's NNG library. The NNG library is the
+   most likely problem. The server looks for `libnng.so` (Linux) or `libnng.dylib` (macOS) next to the `kicad`
+   program, but it may be a system library on Linux, or in `KiCad.app/Contents/Frameworks` on macOS. If it is
+   not found, note where it actually is (for example with `find / -name "libnng*" 2>/dev/null`).
+3. **kicad-cli tools:** `kicad_run_drc`, `kicad_run_erc`, `kicad_export_fab_outputs`, `kicad_list_components`
+   and `kicad_get_connectivity`. These do not need KiCad's API.
+4. **Schematic edits:** `kicad_set_symbol_field` with `dryRun`, then for real, on the copy.
+5. **Starting KiCad:** `kicad_launch`, and a board tool with KiCad closed and `autoLaunch` on.
+6. **Live board tools:** with the API turned on (`kicad_enable_api_server`, or KiCad's preferences),
+   `kicad_get_board_summary`, `kicad_list_footprints`, then `kicad_move_footprint` and `kicad_save_board`.
+
+Say how KiCad was installed: the official installer or app, a distribution package, Flatpak, Snap, or built from
+source. Flatpak and Snap keep KiCad in a sandbox, so finding it, its API socket and its settings may all differ.
+
+### Reporting
+
+Open a **Bug report** under Issues, with the operating system and version, the KiCad version and how it was
+installed, the steps above that worked and the ones that failed, and the tool results and server log for the
+failures. Remove personal paths before posting. A pull request with a fix is just as welcome. Add tests where the
+fix can be tested without KiCad.
 
 ## Releasing
 
